@@ -56,7 +56,11 @@ function createWindow() {
   });
   // całkowita blokada nawigacji i nowych okien (aplikacja offline)
   win.webContents.on('will-navigate', e => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // Jedyny dozwolony link zewnętrzny: strona autora ze stopki – otwierany w przeglądarce systemowej.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(www\.)?cappysoft\.pl(\/|$)/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
   // narzędzia deweloperskie: Ctrl+Shift+I
   win.webContents.on('before-input-event', (e, input) => {
     if (input.control && input.shift && input.key.toLowerCase() === 'i') win.webContents.toggleDevTools();
@@ -118,4 +122,3 @@ else {
   app.whenReady().then(createWindow);
   app.on('window-all-closed', () => app.quit());
 }
-void shell;
