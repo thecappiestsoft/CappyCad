@@ -317,6 +317,31 @@ export const EN = {
   'pusty model': 'empty model',
   // kości (szkielet)
   'Kości (szkielet)': 'Bones (armature)',
+  'Narysuj kość myszą na bryle (albo dodaj ją automatycznie), a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie.':
+    'Draw a bone on the solid with the mouse (or add one automatically), then rotate it with the sliders — the part of the solid within the bone’s range turns with it, like an arm in a joint.',
+  'Narysuj kość myszą (K)': 'Draw a bone with the mouse (K)',
+  'Rysowanie kości — kliknij, aby zakończyć': 'Drawing bones — click to finish',
+  'Przyciśnij w miejscu stawu i przeciągnij do końca kości (B — pędzel, K — kości)':
+    'Press where the joint goes and drag to the end of the bone (B — brush, K — bones)',
+  'Dodaje kość automatycznie: pierwszą wzdłuż bryły, kolejne przedłużają wybraną':
+    'Adds a bone automatically: the first along the solid, the next ones extend the selected bone',
+  'Dodaj automatycznie': 'Add automatically',
+  'Przeciągnij na scenie': 'Drag the',
+  'kropkę stawu': 'joint dot',
+  '(ciemną) lub': '(dark) or the',
+  'końca kości': 'bone end dot',
+  '(białą), aby ją przesunąć. Kość ustawia się w środku grubości bryły; z': '(white) in the scene to move it. The bone snaps to the middle of the solid’s thickness; with',
+  '— bez przyciągania.': '— no snapping.',
+  'Dokładne położenie': 'Exact position',
+  'Rysuj kość': 'Draw a bone',
+  '— przyciśnij w miejscu stawu i przeciągnij do końca kości. Kość ustawia się w środku grubości bryły (':
+    '— press where the joint goes and drag to the end of the bone. The bone snaps to the middle of the solid’s thickness (',
+  '— bez przyciągania). Kość zaczęta przy innej kości staje się jej dzieckiem.':
+    '— no snapping). A bone started next to another bone becomes its child.',
+  'Zaznacz jedną bryłę, aby rysować kości': 'Select one solid to draw bones',
+  'Zacznij rysowanie na bryle — tam, gdzie ma być staw kości': 'Start drawing on the solid — where the bone’s joint should be',
+  'Przeciągnij od stawu do końca kości — kość musi mieć długość': 'Drag from the joint to the end of the bone — the bone needs a length',
+  'Przeliczanie bryły…': 'Updating the solid…',
   'Dodaj kość, a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie. Kolejne kości przedłużają poprzednie (np. bark → łokieć → dłoń).':
     'Add a bone, then rotate it with the sliders — the part of the solid within the bone’s range turns with it, like an arm in a joint. Further bones extend the previous ones (e.g. shoulder → elbow → hand).',
   'Dodaj kość': 'Add bone',

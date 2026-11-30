@@ -88,6 +88,10 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
   z odległości od kości (pełne do zasięgu, płynny spadek do 2× zasięgu), a pozycje mieszane z macierzy pozy
   (dzieci dziedziczą obrót rodzica). Bryła w pozie nie jest ponownie centrowana, więc obiekt nie „skacze”.
 - Zagęszczona bryła i wagi są zapamiętywane, więc przesuwanie suwaka obrotu liczy tylko nową pozę.
+- Ustawianie myszą (`app.js`, sekcja „kości”): narzędzie „Rysuj kość” (K) i przeciąganie kropek stawu / końca.
+  Punkt pod kursorem trafia do środka grubości bryły (`innerPoint`: środek między wejściem a wyjściem promienia),
+  a z aktualnej pozy jest przeliczany do pozy spoczynkowej odwrotną macierzą rodzica (`restFrac`). Połączone kości
+  (koniec rodzica = staw dziecka) przesuwają się razem; bryła przelicza się dopiero po puszczeniu przycisku.
 
 ### Kody QR (`src/qr.js`)
 
