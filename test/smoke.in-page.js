@@ -198,6 +198,35 @@ window.__runSmokeTest = async function () {
     );
     C.setView('home', false);
 
+    // Kości: obrót kości wygina bryłę, wynik jest szczelny, poza zapisuje się w projekcie
+    C.loadProject(JSON.stringify({ app: 'CappyCad', format: 2, objects: [] }), null, 'nowe.cappycad');
+    const bb = C.addShape('box', V(0, 0));
+    bb.mesh.scale.set(1, 1, 4);
+    C.commit();
+    const rs = C.restSize(bb);
+    const b1 = C.bonesLib.firstBone(rs);
+    const b2 = { ...C.bonesLib.childBone(b1, 1, rs), p: 0 };
+    C.setBones(bb, [b1, b2]);
+    C.commit();
+    const h0 = C.sizeOf(bb).z;
+    C.setBones(bb, [b1, { ...b2, rot: [0, 90, 0] }]);
+    C.commit();
+    check(
+      C.sizeOf(bb).z < h0 * 0.85 && C.sizeOf(bb).x > 25,
+      `kości: wygięcie (${C.sizeOf(bb)
+        .toArray()
+        .map(v => v.toFixed(1))})`,
+    );
+    C.setSelection([bb]);
+    check(openEdges(C.exportSTLGeometry()) === 0, 'kości: szczelny STL');
+    C.loadProject(C.projectJSON(), null, 'kosci.cappycad');
+    check(
+      C.objects[0].bones?.[1]?.rot?.[1] === 90 && Math.abs(C.sizeOf(C.objects[0]).z - C.sizeOf(bb).z) < 0.01,
+      'kości: zapis i odczyt pozy',
+    );
+    C.undo();
+    C.redo();
+
     // Motyw i język
     C.setTheme('dark');
     C.setTheme('light');

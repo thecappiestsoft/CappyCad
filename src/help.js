@@ -15,6 +15,7 @@ function showHelpEN({ openModal, closeModal, $ }) {
       <li>The <b>Ruler</b> measures the distance between two points, <b>Draw</b> turns a drawn outline into a solid.</li>
       <li>Insert a drawing to trace as a template: <b>Insert → Image as a template</b>. An SVG file can also become a 3D solid.</li>
       <li><b>Split</b>: select a solid and a cutting shape to split or cut it with that shape, cut it with a plane, or let <b>Auto-Split</b> divide a model that is too big for your printer.</li>
+      <li><b>Bones</b> (object panel): add a bone and rotate it with the sliders — the part of the solid within the bone’s range turns with it, like an arm in a joint.</li>
       <li>The <b>Brush</b> colors whole objects or an outlined area (which becomes a separate part). <b>Insert → QR code</b> creates a printable QR code.</li>
       <li>Export the finished model to <b>STL</b>, <b>3MF</b> (keeps colors and parts — for multi-color printing) or <b>OBJ</b> and open it in your 3D printer software.</li>
     </ol>
@@ -65,6 +66,7 @@ export function showHelp(ctx) {
       <li><b>Miarka</b> mierzy odległość między dwoma punktami, a <b>Rysuj</b> zamienia narysowany kontur w bryłę.</li>
       <li>Rysunek do odrysowania wstawisz jako szablon: <b>Wstaw → Obraz jako szablon</b>. Plik SVG może też stać się bryłą 3D.</li>
       <li><b>Podziel</b>: zaznacz bryłę i kształt tnący, aby podzielić ją lub wyciąć z niej ten kształt, przetnij ją płaszczyzną albo pozwól, by <b>Auto-Split</b> podzielił model za duży na drukarkę.</li>
+      <li><b>Kości</b> (panel obiektu): dodaj kość i obracaj ją suwakami — bryła w zasięgu kości obraca się razem z nią, jak ramię w stawie.</li>
       <li><b>Pędzel</b> koloruje całe obiekty albo zakreślony obszar (staje się osobną częścią). <b>Wstaw → Kod QR</b> tworzy kod QR do wydruku.</li>
       <li>Gotowy model wyeksportuj do <b>STL</b>, <b>3MF</b> (zachowuje kolory i części — do druku wielokolorowego) lub <b>OBJ</b> i wczytaj w programie drukarki 3D.</li>
     </ol>

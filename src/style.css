@@ -1947,3 +1947,58 @@ label.check {
   padding-right: 4px;
   font-size: 12px;
 }
+
+/* kości (szkielet) w panelu obiektu */
+.bone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 4px 0 6px;
+}
+.bone-item {
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: 12.5px var(--font);
+  color: var(--ink);
+  cursor: pointer;
+}
+.bone-item:hover {
+  background: var(--hover);
+}
+.bone-item.on {
+  border-color: #e8590c;
+  background: rgba(232, 89, 12, 0.1);
+  color: #c2410c;
+  font-weight: 600;
+}
+#inspector h5 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+#inspector h5 small {
+  font-weight: 400;
+}
+.bone-pos {
+  grid-template-columns: 46px repeat(3, 1fr);
+  align-items: center;
+  margin-bottom: 4px;
+}
+.bone-pos input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 5px;
+  font: 12.5px var(--font);
+  text-align: right;
+}
+.bone-lab {
+  font-size: 12px;
+  color: var(--ink2);
+}
+#bonesBox input[type='range'] {
+  accent-color: #e8590c;
+}

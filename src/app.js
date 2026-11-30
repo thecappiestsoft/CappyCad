@@ -51,6 +51,7 @@ import { matrixSVG, gridFromImage } from './qr.js';
 import { build3MF } from './threemf.js';
 import polygonClipping from 'polygon-clipping';
 import { applyDeform, deformActive } from './deform.js';
+import * as bonesLib from './bones.js';
 import { ICONS } from './icons.js';
 import { tr, setLang, startObserver, initialLang, lang } from './i18n.js';
 import { createCapy } from './capy.js';
@@ -261,16 +262,45 @@ function baseKey(d) {
   return k + '|' + (d.mirror || [1, 1, 1]).join(',');
 }
 
+// obiekt przeliczany w prawdziwych wymiarach (dsize): deformacja albo poza kości różna od spoczynkowej
+const isShaped = (deform, bones) => deformActive(deform) || bonesLib.bonesPosed(bones);
+const shapedObj = o => isShaped(o.deform, o.bones);
+
 function geomFor(d) {
   if (d.type === 'image') return imageGeom(d);
-  const def = deformActive(d.deform) && d.dsize;
-  const key = baseKey(d) + (def ? '|d:' + JSON.stringify(d.deform) + d.dsize.map(v => v.toFixed(3)).join(',') : '');
+  const def = isShaped(d.deform, d.bones) && d.dsize;
+  const key =
+    baseKey(d) +
+    (def
+      ? '|d:' +
+        JSON.stringify(deformActive(d.deform) ? d.deform : null) +
+        '|b:' +
+        JSON.stringify(bonesLib.bonesPosed(d.bones) ? d.bones : null) +
+        d.dsize.map(v => v.toFixed(3)).join(',')
+      : '');
   let c = geomCache.get(key);
   if (c) return c;
   let geom;
   if (def) {
-    const base = geomFor({ ...d, deform: null });
-    geom = normalizeGeometry(applyDeform(base.geom, base.baseSize, d.dsize, d.deform));
+    const base = geomFor({ ...d, deform: null, bones: null, dsize: null });
+    let g;
+    if (deformActive(d.deform)) g = normalizeGeometry(applyDeform(base.geom, base.baseSize, d.dsize, d.deform));
+    else {
+      g = base.geom.clone();
+      g.scale(d.dsize[0] / base.baseSize.x, d.dsize[1] / base.baseSize.y, d.dsize[2] / base.baseSize.z);
+    }
+    if (bonesLib.bonesPosed(d.bones)) {
+      // poza kości: bez ponownego centrowania — bryła zostaje w układzie pozy spoczynkowej, więc nie „skacze”
+      g = bonesLib.applyBones(
+        g,
+        d.dsize,
+        d.bones,
+        baseKey(d) + JSON.stringify(deformActive(d.deform) ? d.deform : null),
+      );
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+    }
+    geom = g;
   } else {
     let raw,
       fix = true;
@@ -382,10 +412,9 @@ function serialize(o) {
     d.frame0 = o.frame0;
   }
   if (o.dataKey) d.dataKey = o.dataKey;
-  if (deformActive(o.deform)) {
-    d.deform = o.deform;
-    d.dsize = o.dsize;
-  }
+  if (deformActive(o.deform)) d.deform = o.deform;
+  if (shapedObj(o)) d.dsize = o.dsize;
+  if (o.bones?.length) d.bones = structuredClone(o.bones);
   if (o.locked) d.locked = true;
   if (o.hidden) d.hidden = true;
   return d;
@@ -426,7 +455,8 @@ function createObject(d, addToScene = true) {
     frame0: d.frame0,
     dataKey: d.dataKey,
     deform: deformActive(d.deform) ? { ...d.deform } : null,
-    dsize: d.dsize ? [...d.dsize] : null,
+    bones: Array.isArray(d.bones) && d.bones.length ? structuredClone(d.bones) : null,
+    dsize: d.dsize && isShaped(d.deform, d.bones) ? [...d.dsize] : null,
     locked: !!d.locked,
     hidden: !!d.hidden,
   };
@@ -469,30 +499,36 @@ function rebuildGeometry(o, mode = 'size') {
   else o.mesh.scale.set(oldSize.x / baseSize.x, oldSize.y / baseSize.y, oldSize.z / baseSize.z);
 }
 
-function setDeform(o, nd) {
-  const was = deformActive(o.deform),
-    now = deformActive(nd);
+// Zmiana deformacji i/lub kości. Gdy obiekt zaczyna być przeliczany, zapamiętujemy jego wymiary (dsize);
+// gdy przestaje — wracamy do zwykłej, skalowanej geometrii o tych samych wymiarach.
+function setShape(o, nd, nb) {
+  const was = shapedObj(o),
+    now = isShaped(nd, nb);
+  if (!was && now) o.dsize = sizeOf(o).toArray();
+  o.deform = deformActive(nd) ? { ...nd } : null;
+  o.bones = Array.isArray(nb) && nb.length ? nb : null;
   if (!was && !now) return;
-  if (!was && now) {
-    o.dsize = sizeOf(o).toArray();
-    capy?.say('deform');
-  }
   if (was && !now) {
     const ds = o.dsize;
-    o.deform = null;
     o.dsize = null;
     rebuildGeometry(o, 'unit');
     o.mesh.scale.set(ds[0] / o.baseSize.x, ds[1] / o.baseSize.y, ds[2] / o.baseSize.z);
     return;
   }
-  o.deform = { ...nd };
   rebuildGeometry(o, 'unit');
 }
+function setDeform(o, nd) {
+  if (!deformActive(o.deform) && deformActive(nd)) capy?.say('deform');
+  setShape(o, nd, o.bones);
+}
+const setBones = (o, nb) => setShape(o, o.deform, nb);
+// wymiary obiektu w pozie spoczynkowej (do przeliczania położeń kości na mm)
+const restSize = o => (o.dsize ? [...o.dsize] : sizeOf(o).toArray());
 
 // po skalowaniu obiektu z deformacją przeliczamy go w prawdziwych wymiarach
 function rebakeDeformed() {
   for (const o of objects) {
-    if (!deformActive(o.deform)) continue;
+    if (!shapedObj(o)) continue;
     const s = o.mesh.scale;
     if (Math.abs(s.x - 1) < 1e-5 && Math.abs(s.y - 1) < 1e-5 && Math.abs(s.z - 1) < 1e-5) continue;
     o.dsize = o.dsize.map((v, i) => Math.max(0.1, v * [s.x, s.y, s.z][i]));
@@ -698,7 +734,14 @@ const HANDLE_DEFS = [
 let hdrag = null;
 
 function handlesActive() {
-  return tool === 'select' && selection.length === 1 && gizmoMode !== 'rotate' && !selection[0].locked;
+  // przy wygiętej pozie kości uchwyty krawędzi nie pasowałyby do bryły — skaluje się wtedy w panelu lub strzałkami
+  return (
+    tool === 'select' &&
+    selection.length === 1 &&
+    gizmoMode !== 'rotate' &&
+    !selection[0].locked &&
+    !bonesLib.bonesPosed(selection[0].bones)
+  );
 }
 function updateHandles() {
   handleGroup.visible = handlesActive() && !drag;
@@ -919,8 +962,8 @@ function ungroupSelection() {
   }
   const created = [];
   for (const g of groups) {
-    if (deformActive(g.deform)) {
-      toast('Najpierw usuń deformację grupy (wyzeruj suwaki)', true);
+    if (shapedObj(g)) {
+      toast('Najpierw usuń deformację grupy (wyzeruj suwaki i pozę kości)', true);
       continue;
     }
     const mir = g.mirror;
@@ -980,7 +1023,8 @@ function mirrorSelection(axis) {
     }
     o.mirror = [...o.mirror];
     o.mirror[best] *= -1;
-    rebuildGeometry(o, deformActive(o.deform) ? 'unit' : 'size');
+    if (o.bones) o.bones = bonesLib.mirrorBones(o.bones, best);
+    rebuildGeometry(o, shapedObj(o) ? 'unit' : 'size');
     const after = worldBox(o).getCenter(V3());
     const target = before.clone();
     if (list.length > 1) target.setComponent(ai, 2 * C.getComponent(ai) - before.getComponent(ai));
@@ -2207,7 +2251,7 @@ function splitQRColors(o) {
 }
 
 async function exportPNG() {
-  const hidden = [tc.getHelper(), handleGroup, rulerGroup, sketchGroup, ...selHelpers.values()].map(o => [
+  const hidden = [tc.getHelper(), handleGroup, rulerGroup, sketchGroup, boneGroup, ...selHelpers.values()].map(o => [
     o,
     o.visible,
   ]);
@@ -2912,6 +2956,7 @@ function setTool(t) {
   canvas.style.cursor = t === 'select' ? 'default' : t === 'paint' ? 'cell' : 'crosshair';
   sketchGroup.visible = t === 'sketch';
   attachGizmo();
+  updateBoneOverlay();
   updateBanner();
 }
 function updateBanner() {
@@ -2962,6 +3007,7 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (tc.dragging || tc.axis) return;
+  if (pickBone(e)) return;
   const hit = pick(e);
   if (e.pointerType === 'touch' && !hit) {
     if (!e.shiftKey) setSelection([]);
@@ -3395,6 +3441,7 @@ function renderInspector() {
         ${deformField('twist', 'Skręcenie', -720, 720, 5, d.twist || 0, '°')}
         ${deformField('taper', 'Zwężenie ku górze', -100, 95, 5, d.taper || 0, '%')}
         <button class="link" id="deformReset">Wyzeruj deformacje</button></details>`;
+      h += bonesPanel(o);
     }
   } else {
     h += `<h4>Wyrównaj</h4>
@@ -3527,7 +3574,7 @@ function renderInspector() {
       }
       setBusy(true, 'Przeliczanie kształtu…');
       try {
-        rebuildGeometry(o, deformActive(o.deform) ? 'unit' : def.keepScale || def.real ? 'scale' : 'size');
+        rebuildGeometry(o, shapedObj(o) ? 'unit' : def.keepScale || def.real ? 'scale' : 'size');
         if (def.real && key === 'size')
           o.name = tr(def.label) + ' ' + String(v).replace('_', lang === 'en' ? '.' : ',');
       } catch (err) {
@@ -3596,7 +3643,208 @@ function renderInspector() {
     refreshSelVisual();
     commit();
   });
+  if (!multi && !img) bindBonesPanel(o);
+  updateBoneOverlay();
   updateInspectorValues();
+}
+
+// ================================================================ kości (szkielet) — panel i podgląd
+// Bardzo uproszczona wersja kości z Blendera; obliczenia w src/bones.js
+let boneSel = { id: null, i: 0 },
+  boneShow = true;
+const boneIdx = o => (boneSel.id === o.id && o.bones && boneSel.i < o.bones.length ? boneSel.i : 0);
+const boneDepth = (bones, i) => (bones[i].p < 0 ? 0 : 1 + boneDepth(bones, bones[i].p));
+function bonesPanel(o) {
+  const bones = o.bones || [];
+  const i = boneIdx(o),
+    b = bones[i];
+  const rs = restSize(o),
+    m = Math.max(...rs);
+  const slider = (k, label, min, max, step, v, unit) =>
+    `<label class="pf"><span>${label}</span><input type="range" data-bk="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}${unit}</output></label>`;
+  let h = `<details class="deform" id="bonesBox" ${bones.length ? 'open' : ''}><summary>Kości (szkielet)</summary>`;
+  if (!bones.length)
+    h += `<p class="note">Dodaj kość, a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie. Kolejne kości przedłużają poprzednie (np. bark → łokieć → dłoń).</p>`;
+  else
+    h += `<div class="bone-list" data-notr>${bones
+      .map(
+        (x, k) =>
+          `<button class="bone-item ${k === i ? 'on' : ''}" data-bi="${k}" style="padding-left:${6 + boneDepth(bones, k) * 12}px">${boneDepth(bones, k) ? '└ ' : ''}${esc(x.name)}</button>`,
+      )
+      .join('')}</div>`;
+  h += `<div class="row2"><button class="btn" id="boneAdd">${ICONS.plus || '+'} ${bones.length ? 'Dodaj kość' : 'Dodaj pierwszą kość'}</button><button class="btn danger" id="boneDel" ${bones.length ? '' : 'disabled'}>${ICONS.trash}Usuń kość</button></div>`;
+  if (b) {
+    const mm = bonesLib.boneMM(b, rs);
+    const rot = b.rot || [0, 0, 0];
+    h += `<h5>Obrót kości „<span data-notr>${esc(b.name)}</span>” <small>(wokół stawu)</small></h5>
+      ${slider('r0', 'X', -180, 180, 1, rot[0], '°')}${slider('r1', 'Y', -180, 180, 1, rot[1], '°')}${slider('r2', 'Z', -180, 180, 1, rot[2], '°')}
+      ${slider('range', 'Zasięg (promień wpływu)', Math.max(0.5, r1(m / 100)), r1(m), Math.max(0.1, r1(m / 200)), r1(mm.r), ' mm')}
+      <h5>Położenie kości <small>(mm, względem środka podstawy)</small></h5>
+      <div class="row3 bone-pos"><span class="bone-lab">Staw</span>${['x', 'y', 'z'].map((a, k) => `<input type="text" inputmode="decimal" data-bp="h${k}" value="${fmt(mm.h.getComponent(k))}" title="Staw ${a.toUpperCase()}">`).join('')}</div>
+      <div class="row3 bone-pos"><span class="bone-lab">Koniec</span>${['x', 'y', 'z'].map((a, k) => `<input type="text" inputmode="decimal" data-bp="t${k}" value="${fmt(mm.t.getComponent(k))}" title="Koniec ${a.toUpperCase()}">`).join('')}</div>
+      <div class="row2"><button class="link" id="bonePoseReset">Wyzeruj pozę</button><label class="check"><input type="checkbox" id="boneShow" ${boneShow ? 'checked' : ''}> Pokaż kości</label></div>`;
+  }
+  return h + '</details>';
+}
+function bindBonesPanel(o) {
+  const box = $('#bonesBox');
+  if (!box) return;
+  const i = boneIdx(o);
+  const clone = () => structuredClone(o.bones || []);
+  const apply = (nb, final) => {
+    setBones(o, nb);
+    refreshSelVisual();
+    updateInspectorValues();
+    updateBoneOverlay();
+    if (final) commit();
+  };
+  box.addEventListener('toggle', updateBoneOverlay);
+  $$('#bonesBox [data-bi]').forEach(
+    b =>
+      (b.onclick = () => {
+        boneSel = { id: o.id, i: +b.dataset.bi };
+        renderInspector();
+      }),
+  );
+  $('#boneAdd').onclick = () => {
+    const nb = clone(),
+      rs = restSize(o);
+    if (!nb.length) nb.push(bonesLib.firstBone(rs));
+    else nb.push({ ...bonesLib.childBone(nb[i], nb.length, rs), p: i });
+    boneSel = { id: o.id, i: nb.length - 1 };
+    nb[nb.length - 1].name = (lang === 'en' ? 'Bone ' : 'Kość ') + nb.length;
+    apply(nb, true);
+    renderInspector();
+    if (nb.length === 1) toast('Dodano kość — obracaj ją suwakami. „Dodaj kość” doda kolejną, przedłużającą ją kość.');
+  };
+  $('#boneDel').onclick = () => {
+    boneSel = { id: o.id, i: Math.max(0, o.bones?.[i]?.p ?? 0) };
+    apply(bonesLib.removeBone(clone(), i), true);
+    renderInspector();
+  };
+  let t = null;
+  $$('#bonesBox [data-bk]').forEach(inp => {
+    const k = inp.dataset.bk;
+    const read = () => {
+      const nb = clone(),
+        v = Number(inp.value);
+      if (k === 'range') nb[i].r = v / Math.max(...restSize(o));
+      else {
+        nb[i].rot = [...(nb[i].rot || [0, 0, 0])];
+        nb[i].rot[+k[1]] = v;
+      }
+      return nb;
+    };
+    inp.addEventListener('input', () => {
+      inp.nextElementSibling.textContent = fmt(Number(inp.value)) + (k === 'range' ? ' mm' : '°');
+      clearTimeout(t);
+      t = setTimeout(() => apply(read(), false), 40);
+    });
+    inp.addEventListener('change', () => {
+      clearTimeout(t);
+      apply(read(), true);
+    });
+  });
+  $$('#bonesBox [data-bp]').forEach(inp => {
+    inp.addEventListener('focus', () => inp.select());
+    inp.addEventListener('keydown', e => e.key === 'Enter' && inp.blur());
+    inp.addEventListener('change', () => {
+      const v = parseNum(inp.value);
+      if (!isFinite(v)) return renderInspector();
+      const nb = clone(),
+        rs = restSize(o);
+      const key = inp.dataset.bp[0],
+        ax = +inp.dataset.bp[1];
+      nb[i][key] = [...nb[i][key]];
+      nb[i][key][ax] = v / rs[ax];
+      apply(nb, true);
+    });
+  });
+  $('#bonePoseReset')?.addEventListener('click', () => {
+    apply(
+      clone().map(b => ({ ...b, rot: [0, 0, 0] })),
+      true,
+    );
+    renderInspector();
+  });
+  $('#boneShow')?.addEventListener('change', e => {
+    boneShow = e.target.checked;
+    updateBoneOverlay();
+  });
+}
+
+// podgląd kości na scenie: romby jak w Blenderze, aktywna kość pomarańczowa z kapsułą zasięgu
+const boneGroup = new THREE.Group();
+boneGroup.renderOrder = 28;
+scene.add(boneGroup);
+const boneMats = {
+  bone: new THREE.MeshBasicMaterial({ color: '#495057', depthTest: false, transparent: true, opacity: 0.9 }),
+  active: new THREE.MeshBasicMaterial({ color: '#e8590c', depthTest: false, transparent: true, opacity: 0.95 }),
+  joint: new THREE.MeshBasicMaterial({ color: '#212529', depthTest: false, transparent: true }),
+  range: new THREE.MeshBasicMaterial({ color: '#e8590c', transparent: true, opacity: 0.14, depthWrite: false }),
+};
+let boneOwner = null;
+function updateBoneOverlay() {
+  for (const c of [...boneGroup.children]) {
+    boneGroup.remove(c);
+    c.geometry.dispose();
+  }
+  const o = selection.length === 1 ? selection[0] : null;
+  const open = $('#bonesBox')?.open;
+  boneOwner = o && o.bones?.length && boneShow && open && tool === 'select' ? o : null;
+  boneGroup.visible = !!boneOwner;
+  if (!boneOwner) return;
+  const rs = restSize(o),
+    M = bonesLib.poseMatrices(o.bones, rs),
+    act = boneIdx(o);
+  o.bones.forEach((b, k) => {
+    const mm = bonesLib.boneMM(b, rs);
+    const h = mm.h.clone().applyMatrix4(M[k]),
+      t = mm.t.clone().applyMatrix4(M[k]);
+    const len = Math.max(0.01, h.distanceTo(t));
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), t.clone().sub(h).normalize());
+    const w = Math.max(0.6, len * 0.1);
+    const bone = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1, 0).scale(w, len / 2, w).translate(0, len / 2, 0),
+      k === act ? boneMats.active : boneMats.bone,
+    );
+    bone.quaternion.copy(q);
+    bone.position.copy(h);
+    bone.renderOrder = 28;
+    bone.userData.bone = k;
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.8, w * 0.7), 14, 10), boneMats.joint);
+    joint.position.copy(h);
+    joint.renderOrder = 29;
+    joint.userData.bone = k;
+    boneGroup.add(bone, joint);
+    if (k === act) {
+      const cap = new THREE.Mesh(new THREE.CapsuleGeometry(mm.r, len, 6, 24), boneMats.range);
+      cap.quaternion.copy(q);
+      cap.position.copy(h.clone().add(t).multiplyScalar(0.5));
+      cap.renderOrder = 27;
+      boneGroup.add(cap);
+    }
+  });
+  syncBoneOverlay();
+}
+// kości rysujemy w układzie obiektu (mm, bez skali) — położenie i obrót śledzą obiekt
+function syncBoneOverlay() {
+  if (!boneOwner) return;
+  boneGroup.position.copy(boneOwner.mesh.position);
+  boneGroup.quaternion.copy(boneOwner.mesh.quaternion);
+}
+// klik w kość na scenie wybiera ją w panelu
+function pickBone(e) {
+  if (!boneGroup.visible || !boneOwner) return false;
+  setRay(e);
+  const hit = raycaster.intersectObjects(
+    boneGroup.children.filter(c => c.userData.bone !== undefined),
+    false,
+  )[0];
+  if (!hit) return false;
+  boneSel = { id: boneOwner.id, i: hit.object.userData.bone };
+  renderInspector();
+  return true;
 }
 function refreshSelVisual() {
   attachGizmo();
@@ -4621,6 +4869,7 @@ function loop(t) {
   }
   orbit.update();
   for (const [, h] of selHelpers) h.update();
+  syncBoneOverlay();
   updateHandles();
   if (selection.length && tool === 'select') {
     const b = selectionBox(),
@@ -4781,6 +5030,12 @@ window.__cappycad = {
   },
   splitQRColors,
   qrModules,
+  setBones,
+  bonesLib,
+  restSize,
+  get boneGroup() {
+    return boneGroup;
+  },
   screenOf(o) {
     const s = toScreen(worldBox(o).getCenter(V3()));
     return [Math.round(s.x), Math.round(s.y)];
