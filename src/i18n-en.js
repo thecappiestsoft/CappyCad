@@ -315,6 +315,26 @@ export const EN = {
     'The SVG file has no filled shapes (lines alone cannot form a solid).',
   'Nie udało się odczytać pliku SVG': 'Could not read the SVG file',
   'pusty model': 'empty model',
+  // kości (szkielet)
+  'Kości (szkielet)': 'Bones (armature)',
+  'Dodaj kość, a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie. Kolejne kości przedłużają poprzednie (np. bark → łokieć → dłoń).':
+    'Add a bone, then rotate it with the sliders — the part of the solid within the bone’s range turns with it, like an arm in a joint. Further bones extend the previous ones (e.g. shoulder → elbow → hand).',
+  'Dodaj kość': 'Add bone',
+  'Dodaj pierwszą kość': 'Add the first bone',
+  'Usuń kość': 'Delete bone',
+  'Obrót kości „': 'Rotate bone “',
+  '(wokół stawu)': '(around its joint)',
+  'Zasięg (promień wpływu)': 'Range (influence radius)',
+  'Położenie kości': 'Bone position',
+  '(mm, względem środka podstawy)': '(mm, from the base center)',
+  Staw: 'Joint',
+  Koniec: 'End',
+  'Wyzeruj pozę': 'Reset pose',
+  'Pokaż kości': 'Show bones',
+  'Dodano kość — obracaj ją suwakami. „Dodaj kość” doda kolejną, przedłużającą ją kość.':
+    'Bone added — rotate it with the sliders. “Add bone” adds another bone that extends it.',
+  'Najpierw usuń deformację grupy (wyzeruj suwaki i pozę kości)':
+    'Remove the group deformation first (reset the sliders and the bone pose)',
   // kody QR, dzielenie, pędzel, 3MF (wersja 2.7)
   'Kod QR…': 'QR code…',
   'Bryła z kodem QR z wpisanego tekstu lub adresu': 'A solid with a QR code from text or a web address',

@@ -78,6 +78,17 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
 - Sumy brył zgrzewają najpierw bardzo bliskie wierzchołki (`weld` w `solid.js`), bo stykające się części po podziale
   różnią się o ułamki mikrometra po zapisie jako float32; eksport dodatkowo wykonuje `simplify`.
 
+### Kości (`src/bones.js`)
+
+- Bardzo uproszczona wersja kości z Blendera. Obiekt ma listę `bones`: `{ name, h, t, r, p, rot }` — staw i koniec
+  jako ułamki wymiarów spoczynkowych (x, y: −0,5…0,5, z: 0…1), zasięg jako ułamek największego wymiaru, rodzic
+  (`p`, −1 = brak) i obrót w stopniach X/Y/Z wokół stawu.
+- Gdy poza różni się od spoczynkowej, obiekt jest przeliczany w prawdziwych wymiarach (`dsize`, jak deformacje):
+  bryła jest zagęszczana cięciem płaszczyznami (`sliceGeometry`, bez szczelin), wagi wierzchołków liczone są
+  z odległości od kości (pełne do zasięgu, płynny spadek do 2× zasięgu), a pozycje mieszane z macierzy pozy
+  (dzieci dziedziczą obrót rodzica). Bryła w pozie nie jest ponownie centrowana, więc obiekt nie „skacze”.
+- Zagęszczona bryła i wagi są zapamiętywane, więc przesuwanie suwaka obrotu liczy tylko nową pozę.
+
 ### Kody QR (`src/qr.js`)
 
 - `qrMatrix(text, ecl)` — własny koder (ISO/IEC 18004: tryb bajtowy UTF-8, wersje 1–40, korekcja L/M/Q/H, wybór maski).
@@ -98,7 +109,8 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
 | `mirror`            | odbicie lustrzane `[±1, ±1, ±1]`                                          |
 | `children`, `frame0`| tylko grupa: części i macierz układu grupy                                |
 | `dataKey`           | modele STL/OBJ, SVG, obrazy: klucz do danych w `data` projektu            |
-| `deform`, `dsize`   | deformacja `{ bend, axis, twist, taper }` i wymiary przed deformacją      |
+| `deform`, `dsize`   | deformacja `{ bend, axis, twist, taper }` i wymiary przed deformacją / pozą |
+| `bones`             | kości `[{ name, h, t, r, p, rot }]` (opis w sekcji „Kości”)                |
 | `locked`, `hidden`  | szablony: zablokowany / ukryty                                            |
 
 ### Projekt `.cappycad` (JSON)

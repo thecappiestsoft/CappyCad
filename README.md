@@ -63,6 +63,7 @@ src/                    kod interfejsu (przeglądarka / okno Electrona)
   shapes.js             katalog kształtów (SHAPES) i ich generatory (makeRaw), import SVG
   mech.js               gwinty metryczne ISO, śruby, nakrętki, otwory normowe
   deform.js             wyginanie, skręcanie, zwężanie
+  bones.js              kości (szkielet): obracanie części bryły w zasięgu kości
   csg.js                łączenie / wycinanie brył (Manifold, z zapasowym three-bvh-csg)
   solid.js              warstwa nad biblioteką Manifold (szczelne siatki do druku)
   geomutil.js           drobne narzędzia geometrii (orientacja trójkątów, czyszczenie atrybutów)
