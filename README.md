@@ -1,5 +1,7 @@
 # CappyCad
 
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [CappyCad na CappySoft.pl](https://cappysoft.pl/2026/11/29/cappycad/)
+
 Prosty modelarz 3D dla szkół w stylu Tinkercada, działający **w pełni offline**.
 Wersje: Windows, macOS (Intel i Apple Silicon), Linux (Debian/Ubuntu, Arch, AppImage) oraz **jeden plik HTML** do przeglądarki.
 
