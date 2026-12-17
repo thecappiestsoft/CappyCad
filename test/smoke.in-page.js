@@ -219,6 +219,32 @@ window.__runSmokeTest = async function () {
     );
     C.setSelection([bb]);
     check(openEdges(C.exportSTLGeometry()) === 0, 'kości: szczelny STL');
+    // rysowanie kości myszą: staw i koniec trafiają do środka grubości bryły
+    C.setSelection([bb]);
+    C.setView('front', false);
+    await wait(50);
+    C.setTool('bone');
+    const ev = (x, y, z) => {
+      const [cx, cy] = C.screenOfPoint(x, y, z);
+      return { clientX: cx, clientY: cy, shiftKey: false, pointerId: 1 };
+    };
+    const nBones = bb.bones.length;
+    const cv = document.querySelector('#viewport canvas');
+    const cap = cv.setPointerCapture;
+    cv.setPointerCapture = () => {};
+    C.boneToolDown(ev(bb.mesh.position.x, -10, 10));
+    C.boneToolMove(ev(bb.mesh.position.x, -10, 30));
+    C.boneToolUp();
+    cv.setPointerCapture = cap;
+    C.setTool('select');
+    const nbn = bb.bones[bb.bones.length - 1];
+    check(
+      bb.bones.length === nBones + 1 && Math.abs(nbn.h[1]) < 0.15,
+      `kości: rysowanie myszą (${JSON.stringify(nbn?.h)})`,
+    );
+    C.setView('home', false);
+    C.setBones(bb, bb.bones.slice(0, nBones));
+    C.commit();
     C.loadProject(C.projectJSON(), null, 'kosci.cappycad');
     check(
       C.objects[0].bones?.[1]?.rot?.[1] === 90 && Math.abs(C.sizeOf(C.objects[0]).z - C.sizeOf(bb).z) < 0.01,

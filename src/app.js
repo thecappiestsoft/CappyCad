@@ -2940,6 +2940,14 @@ function setTool(t) {
     rStart = null;
     hoverMarker.visible = false;
   }
+  if (tool === 'bone' && t !== 'bone') {
+    boneNew = null;
+    updateBonePreview();
+  }
+  if (t === 'bone' && !(selection.length === 1 && !isImage(selection[0]))) {
+    toast('Zaznacz jedną bryłę, aby rysować kości', true);
+    return;
+  }
   if (tool === 'paint' && t !== 'paint') {
     painting = null;
     drawLasso();
@@ -2954,6 +2962,7 @@ function setTool(t) {
   $('#bSketch').classList.toggle('on', t === 'sketch');
   $('#bPaint').classList.toggle('on', t === 'paint');
   canvas.style.cursor = t === 'select' ? 'default' : t === 'paint' ? 'cell' : 'crosshair';
+  if (t === 'bone' || tool === 'bone') renderInspector();
   sketchGroup.visible = t === 'sketch';
   attachGizmo();
   updateBoneOverlay();
@@ -2970,6 +2979,9 @@ function updateBanner() {
     b.innerHTML = `<b>Rysuj kształt</b> — klikaj kolejne punkty (${n}). Zamknij klikając pierwszy punkt, dwuklikiem lub <kbd>Enter</kbd>. <kbd>Backspace</kbd> — cofnij punkt.
       <button class="btn sm primary" id="tbFinish" ${n < 3 ? 'disabled' : ''}>Utwórz bryłę</button><button class="btn sm" id="tbDone">Anuluj</button>`;
     $('#tbFinish').onclick = finishSketch;
+  } else if (tool === 'bone') {
+    b.innerHTML = `<b>Rysuj kość</b> — przyciśnij w miejscu stawu i przeciągnij do końca kości. Kość ustawia się w środku grubości bryły (<kbd>Shift</kbd> — bez przyciągania). Kość zaczęta przy innej kości staje się jej dzieckiem.
+      <button class="btn sm" id="tbDone">Zakończ</button>`;
   } else if (tool === 'paint') {
     b.innerHTML = `<b>Pędzel</b> <span class="seg mini" id="tbBrushMode"><button data-bm="object" class="${brushMode === 'object' ? 'on' : ''}" title="Kliknij lub przeciągnij po obiektach">Cały obiekt</button><button data-bm="region" class="${brushMode === 'region' ? 'on' : ''}" title="Zakreśl obszar — stanie się osobną częścią w tym kolorze">Obszar (szkic)</button></span>
       <span class="tb-sw">${SWATCHES.map(c => `<button class="sw ${c === brushColor ? 'on' : ''}" style="--c:${c}" data-bc="${c}" title="${c}"></button>`).join('')}<label class="sw custom" title="Własny kolor"><input type="color" id="tbBrushPick" value="${brushColor}"></label></span>
@@ -3004,6 +3016,10 @@ canvas.addEventListener('pointerdown', e => {
   }
   if (tool === 'paint') {
     paintDown(e);
+    return;
+  }
+  if (tool === 'bone') {
+    boneToolDown(e);
     return;
   }
   if (tc.dragging || tc.axis) return;
@@ -3056,6 +3072,14 @@ canvas.addEventListener('pointermove', e => {
     paintMove(e);
     return;
   }
+  if (tool === 'bone') {
+    boneToolMove(e);
+    return;
+  }
+  if (boneDrag) {
+    moveBoneDrag(e);
+    return;
+  }
   if (drag) {
     setRay(e);
     const p = V3();
@@ -3087,6 +3111,12 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
   if (e.buttons === 0) {
+    const bh = boneHitAt(e);
+    if (bh) {
+      canvas.style.cursor = bh.object.userData.handle ? 'grab' : 'pointer';
+      setHover(null);
+      return;
+    }
     const hh = pickHandle(e);
     if (hh) {
       canvas.style.cursor = hh.top ? 'ns-resize' : hh.sx && hh.sy ? 'nwse-resize' : 'ew-resize';
@@ -3117,6 +3147,14 @@ canvas.addEventListener('pointerup', e => {
   if (e.pointerType === 'touch') orbit.enabled = true;
   if (tool === 'paint') {
     paintUp();
+    return;
+  }
+  if (tool === 'bone') {
+    boneToolUp();
+    return;
+  }
+  if (boneDrag) {
+    endBoneDrag();
     return;
   }
   if (drag) {
@@ -3195,6 +3233,10 @@ window.addEventListener('keydown', e => {
       sk.pts.pop();
       updateSketchVisual(null);
     }
+    return;
+  }
+  if (tool === 'bone' && e.key === 'Escape') {
+    setTool('select');
     return;
   }
   if (tool === 'paint' && e.key === 'Escape') {
@@ -3280,6 +3322,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'l') setTool('ruler');
   else if (k === 'p') setTool('sketch');
   else if (k === 'b') setTool(tool === 'paint' ? 'select' : 'paint');
+  else if (k === 'k' && selection.length === 1) setTool(tool === 'bone' ? 'select' : 'bone');
   else if (k === 'f') fitView();
   else if (k === 'i' && selection.length) setInspCollapsed(!inspCollapsed);
   else if (k === 't') setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
@@ -3664,7 +3707,7 @@ function bonesPanel(o) {
     `<label class="pf"><span>${label}</span><input type="range" data-bk="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${fmt(v)}${unit}</output></label>`;
   let h = `<details class="deform" id="bonesBox" ${bones.length ? 'open' : ''}><summary>Kości (szkielet)</summary>`;
   if (!bones.length)
-    h += `<p class="note">Dodaj kość, a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie. Kolejne kości przedłużają poprzednie (np. bark → łokieć → dłoń).</p>`;
+    h += `<p class="note">Narysuj kość myszą na bryle (albo dodaj ją automatycznie), a potem obracaj ją suwakami — bryła w zasięgu kości obróci się razem z nią, jak ramię w stawie.</p>`;
   else
     h += `<div class="bone-list" data-notr>${bones
       .map(
@@ -3672,16 +3715,19 @@ function bonesPanel(o) {
           `<button class="bone-item ${k === i ? 'on' : ''}" data-bi="${k}" style="padding-left:${6 + boneDepth(bones, k) * 12}px">${boneDepth(bones, k) ? '└ ' : ''}${esc(x.name)}</button>`,
       )
       .join('')}</div>`;
-  h += `<div class="row2"><button class="btn" id="boneAdd">${ICONS.plus || '+'} ${bones.length ? 'Dodaj kość' : 'Dodaj pierwszą kość'}</button><button class="btn danger" id="boneDel" ${bones.length ? '' : 'disabled'}>${ICONS.trash}Usuń kość</button></div>`;
+  h += `<button class="btn primary block ${tool === 'bone' ? 'on' : ''}" id="boneDraw" title="Przyciśnij w miejscu stawu i przeciągnij do końca kości (B — pędzel, K — kości)">${ICONS.pen}${tool === 'bone' ? 'Rysowanie kości — kliknij, aby zakończyć' : 'Narysuj kość myszą (K)'}</button>
+    <div class="row2"><button class="btn" id="boneAdd" title="Dodaje kość automatycznie: pierwszą wzdłuż bryły, kolejne przedłużają wybraną">+ <span>${bones.length ? 'Dodaj kość' : 'Dodaj automatycznie'}</span></button><button class="btn danger" id="boneDel" ${bones.length ? '' : 'disabled'}>${ICONS.trash}Usuń kość</button></div>`;
+  if (bones.length)
+    h += `<p class="note small-note">Przeciągnij na scenie <b>kropkę stawu</b> (ciemną) lub <b>końca kości</b> (białą), aby ją przesunąć. Kość ustawia się w środku grubości bryły; z <kbd>Shift</kbd> — bez przyciągania.</p>`;
   if (b) {
     const mm = bonesLib.boneMM(b, rs);
     const rot = b.rot || [0, 0, 0];
     h += `<h5>Obrót kości „<span data-notr>${esc(b.name)}</span>” <small>(wokół stawu)</small></h5>
       ${slider('r0', 'X', -180, 180, 1, rot[0], '°')}${slider('r1', 'Y', -180, 180, 1, rot[1], '°')}${slider('r2', 'Z', -180, 180, 1, rot[2], '°')}
       ${slider('range', 'Zasięg (promień wpływu)', Math.max(0.5, r1(m / 100)), r1(m), Math.max(0.1, r1(m / 200)), r1(mm.r), ' mm')}
-      <h5>Położenie kości <small>(mm, względem środka podstawy)</small></h5>
+      <details class="bone-exact"><summary>Dokładne położenie <small>(mm, względem środka podstawy)</small></summary>
       <div class="row3 bone-pos"><span class="bone-lab">Staw</span>${['x', 'y', 'z'].map((a, k) => `<input type="text" inputmode="decimal" data-bp="h${k}" value="${fmt(mm.h.getComponent(k))}" title="Staw ${a.toUpperCase()}">`).join('')}</div>
-      <div class="row3 bone-pos"><span class="bone-lab">Koniec</span>${['x', 'y', 'z'].map((a, k) => `<input type="text" inputmode="decimal" data-bp="t${k}" value="${fmt(mm.t.getComponent(k))}" title="Koniec ${a.toUpperCase()}">`).join('')}</div>
+      <div class="row3 bone-pos"><span class="bone-lab">Koniec</span>${['x', 'y', 'z'].map((a, k) => `<input type="text" inputmode="decimal" data-bp="t${k}" value="${fmt(mm.t.getComponent(k))}" title="Koniec ${a.toUpperCase()}">`).join('')}</div></details>
       <div class="row2"><button class="link" id="bonePoseReset">Wyzeruj pozę</button><label class="check"><input type="checkbox" id="boneShow" ${boneShow ? 'checked' : ''}> Pokaż kości</label></div>`;
   }
   return h + '</details>';
@@ -3717,6 +3763,7 @@ function bindBonesPanel(o) {
     renderInspector();
     if (nb.length === 1) toast('Dodano kość — obracaj ją suwakami. „Dodaj kość” doda kolejną, przedłużającą ją kość.');
   };
+  $('#boneDraw').onclick = () => setTool(tool === 'bone' ? 'select' : 'bone');
   $('#boneDel').onclick = () => {
     boneSel = { id: o.id, i: Math.max(0, o.bones?.[i]?.p ?? 0) };
     apply(bonesLib.removeBone(clone(), i), true);
@@ -3782,16 +3829,27 @@ const boneMats = {
   active: new THREE.MeshBasicMaterial({ color: '#e8590c', depthTest: false, transparent: true, opacity: 0.95 }),
   joint: new THREE.MeshBasicMaterial({ color: '#212529', depthTest: false, transparent: true }),
   range: new THREE.MeshBasicMaterial({ color: '#e8590c', transparent: true, opacity: 0.14, depthWrite: false }),
+  jointActive: new THREE.MeshBasicMaterial({ color: '#c2410c', depthTest: false, transparent: true }),
+  tip: new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }),
+  tipActive: new THREE.MeshBasicMaterial({ color: '#ffe8cc', depthTest: false, transparent: true }),
 };
+const handleGeo = new THREE.SphereGeometry(1, 16, 12);
+const bonePreview = new THREE.Line(
+  new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({ color: '#e8590c', depthTest: false, transparent: true }),
+);
+bonePreview.renderOrder = 31;
+bonePreview.visible = false;
+scene.add(bonePreview);
 let boneOwner = null;
 function updateBoneOverlay() {
   for (const c of [...boneGroup.children]) {
     boneGroup.remove(c);
-    c.geometry.dispose();
+    if (c.geometry !== handleGeo) c.geometry.dispose();
   }
   const o = selection.length === 1 ? selection[0] : null;
   const open = $('#bonesBox')?.open;
-  boneOwner = o && o.bones?.length && boneShow && open && tool === 'select' ? o : null;
+  boneOwner = o && o.bones?.length && ((boneShow && open && tool === 'select') || tool === 'bone') ? o : null;
   boneGroup.visible = !!boneOwner;
   if (!boneOwner) return;
   const rs = restSize(o),
@@ -3812,11 +3870,16 @@ function updateBoneOverlay() {
     bone.position.copy(h);
     bone.renderOrder = 28;
     bone.userData.bone = k;
-    const joint = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.8, w * 0.7), 14, 10), boneMats.joint);
+    // uchwyty: staw (ciemny) i koniec (biały) — do przeciągania; rozmiar stały na ekranie (syncBoneOverlay)
+    const joint = new THREE.Mesh(handleGeo, k === act ? boneMats.jointActive : boneMats.joint);
     joint.position.copy(h);
-    joint.renderOrder = 29;
-    joint.userData.bone = k;
-    boneGroup.add(bone, joint);
+    joint.renderOrder = 30;
+    joint.userData = { bone: k, end: 'h', handle: true };
+    const tip = new THREE.Mesh(handleGeo, k === act ? boneMats.tipActive : boneMats.tip);
+    tip.position.copy(t);
+    tip.renderOrder = 30;
+    tip.userData = { bone: k, end: 't', handle: true };
+    boneGroup.add(bone, joint, tip);
     if (k === act) {
       const cap = new THREE.Mesh(new THREE.CapsuleGeometry(mm.r, len, 6, 24), boneMats.range);
       cap.quaternion.copy(q);
@@ -3832,19 +3895,206 @@ function syncBoneOverlay() {
   if (!boneOwner) return;
   boneGroup.position.copy(boneOwner.mesh.position);
   boneGroup.quaternion.copy(boneOwner.mesh.quaternion);
+  boneGroup.updateMatrixWorld(true);
+  const wp = V3();
+  for (const c of boneGroup.children)
+    if (c.userData.handle) {
+      c.getWorldPosition(wp);
+      c.scale.setScalar(camera.position.distanceTo(wp) * (c.userData.bone === boneIdx(boneOwner) ? 0.0085 : 0.0065));
+    }
 }
-// klik w kość na scenie wybiera ją w panelu
-function pickBone(e) {
-  if (!boneGroup.visible || !boneOwner) return false;
+// --- wybór i przesuwanie kości myszą
+function boneHitAt(e) {
+  if (!boneGroup.visible || !boneOwner) return null;
   setRay(e);
-  const hit = raycaster.intersectObjects(
+  const hits = raycaster.intersectObjects(
     boneGroup.children.filter(c => c.userData.bone !== undefined),
     false,
-  )[0];
+  );
+  return hits.find(h => h.object.userData.handle) || hits[0] || null;
+}
+// klik w kość wybiera ją w panelu; chwycenie uchwytu stawu lub końca zaczyna przeciąganie
+let boneDrag = null;
+function pickBone(e) {
+  const hit = boneHitAt(e);
   if (!hit) return false;
-  boneSel = { id: boneOwner.id, i: hit.object.userData.bone };
+  const k = hit.object.userData.bone;
+  boneSel = { id: boneOwner.id, i: k };
+  if (hit.object.userData.end) {
+    boneDrag = {
+      o: boneOwner,
+      k,
+      end: hit.object.userData.end,
+      ref: hit.object.getWorldPosition(V3()),
+      orig: structuredClone(boneOwner.bones),
+      moved: false,
+    };
+    tc.detach();
+    orbit.enabled = false;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  }
   renderInspector();
   return true;
+}
+// punkt w środku grubości bryły pod kursorem (między wejściem a wyjściem promienia)
+function innerPoint(o, e) {
+  setRay(e);
+  const m = o.mesh.material,
+    side = m.side;
+  m.side = THREE.DoubleSide;
+  const hits = raycaster.intersectObject(o.mesh, false);
+  m.side = side;
+  if (!hits.length) return null;
+  const a = hits[0],
+    b = hits.find(h => h.distance > a.distance + 1e-3);
+  return { point: b ? a.point.clone().add(b.point).multiplyScalar(0.5) : a.point.clone(), thick: b ? b.distance - a.distance : 0 };
+}
+// punkt pod kursorem: środek bryły albo (z Shift lub poza bryłą) płaszczyzna zwrócona do kamery przez ref
+function bonePoint(o, e, ref) {
+  if (!e.shiftKey) {
+    const ip = innerPoint(o, e);
+    if (ip) return ip.point;
+  }
+  setRay(e);
+  const p = V3();
+  const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(V3()), ref);
+  return raycaster.ray.intersectPlane(pl, p) ? p : null;
+}
+const toLocalMM = (o, P) => P.clone().sub(o.mesh.position).applyQuaternion(o.mesh.quaternion.clone().invert());
+// punkt (mm w układzie obiektu, w aktualnej pozie) -> ułamki w pozie spoczynkowej dla końca kości k
+function restFrac(o, bones, k, end, local) {
+  const rs = restSize(o),
+    M = bonesLib.poseMatrices(bones, rs);
+  const pm = end === 'h' || end === 'new' ? (bones[k]?.p >= 0 ? M[bones[k].p] : null) : M[k];
+  const r = pm ? local.clone().applyMatrix4(pm.clone().invert()) : local.clone();
+  const sn = v => (snap > 0 ? Math.round(v / Math.min(snap, 1)) * Math.min(snap, 1) : v);
+  const f = [sn(r.x) / rs[0], sn(r.y) / rs[1], sn(r.z) / rs[2]];
+  return [Math.max(-1, Math.min(1, f[0])), Math.max(-1, Math.min(1, f[1])), Math.max(-0.5, Math.min(1.5, f[2]))];
+}
+const sameFrac = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+let boneRaf = 0,
+  boneEv = null;
+function moveBoneDrag(e) {
+  boneEv = e;
+  if (boneRaf) return;
+  boneRaf = requestAnimationFrame(() => {
+    boneRaf = 0;
+    const d = boneDrag;
+    if (!d) return;
+    const P = bonePoint(d.o, boneEv, d.ref);
+    if (!P) return;
+    const nb = structuredClone(d.orig);
+    const f = restFrac(d.o, nb, d.k, d.end, toLocalMM(d.o, P));
+    const old = nb[d.k][d.end];
+    nb[d.k][d.end] = f;
+    // połączone kości przesuwają się razem: koniec rodzica = staw dziecka
+    if (d.end === 't') nb.forEach(c => c.p === d.k && sameFrac(c.h, old) && (c.h = [...f]));
+    else if (nb[d.k].p >= 0 && sameFrac(nb[nb[d.k].p].t, old)) nb[nb[d.k].p].t = [...f];
+    // w trakcie przeciągania zmieniamy tylko podgląd kości; bryła przelicza się po puszczeniu
+    d.o.bones = nb;
+    d.moved = true;
+    updateBoneOverlay();
+  });
+}
+function endBoneDrag() {
+  const d = boneDrag;
+  boneDrag = null;
+  orbit.enabled = true;
+  canvas.style.cursor = 'default';
+  if (!d || !d.moved) return;
+  const nb = d.o.bones;
+  d.o.bones = d.orig;
+  setBusy(true, lang === 'en' ? 'Updating the solid…' : 'Przeliczanie bryły…');
+  try {
+    setBones(d.o, nb);
+  } finally {
+    setBusy(false);
+  }
+  commit();
+  renderInspector();
+}
+
+// --- narzędzie „Rysuj kość”: przyciśnij w miejscu stawu, przeciągnij do końca kości
+let boneNew = null;
+function boneToolDown(e) {
+  const o = selection.length === 1 ? selection[0] : null;
+  if (!o || isImage(o)) {
+    toast('Zaznacz jedną bryłę, aby rysować kości', true);
+    setTool('select');
+    return;
+  }
+  const ip = innerPoint(o, e);
+  if (!ip) {
+    toast('Zacznij rysowanie na bryle — tam, gdzie ma być staw kości');
+    return;
+  }
+  boneNew = { o, a: ip.point, b: ip.point.clone(), thick: ip.thick };
+  canvas.setPointerCapture(e.pointerId);
+  updateBonePreview();
+}
+function boneToolMove(e) {
+  if (!boneNew) return;
+  const P = bonePoint(boneNew.o, e, boneNew.a);
+  if (P) boneNew.b = P;
+  if (!e.shiftKey) boneNew.thickB = innerPoint(boneNew.o, e)?.thick || 0; // grubość bryły przy końcu kości
+  updateBonePreview();
+}
+function updateBonePreview() {
+  bonePreview.visible = !!boneNew;
+  if (!boneNew) return;
+  bonePreview.geometry.dispose();
+  bonePreview.geometry = new THREE.BufferGeometry().setFromPoints([boneNew.a, boneNew.b]);
+}
+function boneToolUp() {
+  const d = boneNew;
+  boneNew = null;
+  updateBonePreview();
+  if (!d) return;
+  const o = d.o;
+  if (d.a.distanceTo(d.b) < 1) {
+    toast('Przeciągnij od stawu do końca kości — kość musi mieć długość');
+    return;
+  }
+  const rs = restSize(o),
+    m = Math.max(...rs);
+  const bones = structuredClone(o.bones || []);
+  const A = toLocalMM(o, d.a),
+    B = toLocalMM(o, d.b);
+  // rodzic: kość (w aktualnej pozie), do której staw nowej kości jest najbliżej — w jej zasięgu
+  const M = bonesLib.poseMatrices(bones, rs);
+  let parent = -1,
+    best = Infinity,
+    snapTo = null;
+  bones.forEach((b, k) => {
+    const mm = bonesLib.boneMM(b, rs);
+    const h = mm.h.clone().applyMatrix4(M[k]),
+      t = mm.t.clone().applyMatrix4(M[k]);
+    const dist = new THREE.Line3(h, t).closestPointToPoint(A, true, V3()).distanceTo(A);
+    if (dist < mm.r * 1.5 && dist < best) {
+      best = dist;
+      parent = k;
+      snapTo = A.distanceTo(t) < mm.r ? b.t : null; // blisko końca — kość dołączona do końca rodzica
+    }
+  });
+  const nb = { name: (lang === 'en' ? 'Bone ' : 'Kość ') + (bones.length + 1), p: parent, rot: [0, 0, 0], h: [0, 0, 0], t: [0, 0, 0], r: 0.1 };
+  bones.push(nb);
+  const k = bones.length - 1;
+  nb.h = snapTo ? [...snapTo] : restFrac(o, bones, k, 'new', A);
+  nb.t = restFrac(o, bones, k, 'new', B);
+  // zasięg: połowa grubości bryły (większej z mierzonych przy stawie i przy końcu) z małym zapasem
+  const th = Math.max(d.thick || 0, d.thickB || 0);
+  const r = th > 0 ? (th / 2) * 1.15 : m * 0.15;
+  nb.r = Math.min(1, Math.max(0.5, r) / m);
+  boneSel = { id: o.id, i: k };
+  setBusy(true, lang === 'en' ? 'Updating the solid…' : 'Przeliczanie bryły…');
+  try {
+    setBones(o, bones);
+  } finally {
+    setBusy(false);
+  }
+  commit();
+  renderInspector();
 }
 function refreshSelVisual() {
   attachGizmo();
@@ -5032,6 +5282,9 @@ window.__cappycad = {
   qrModules,
   setBones,
   bonesLib,
+  boneToolDown,
+  boneToolMove,
+  boneToolUp,
   restSize,
   get boneGroup() {
     return boneGroup;
