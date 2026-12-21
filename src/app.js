@@ -1,4 +1,4 @@
-// CappyCad — prosty modelarz 3D dla szkół (offline)
+// CappyCad — prosty program do modelowania 3D dla szkół (offline)
 //
 // Główny moduł interfejsu: scena 3D, obiekty, narzędzia, panele i pliki.
 // Opis architektury i formatów danych: docs/ARCHITEKTURA.md
