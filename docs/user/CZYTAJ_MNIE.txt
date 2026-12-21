@@ -1,4 +1,4 @@
-CappyCad — prosty modelarz 3D dla szkół (offline)
+CappyCad — prosty program do modelowania 3D dla szkół (offline)
 =================================================
 
 KTÓRY PLIK POBRAĆ?
