@@ -38,7 +38,7 @@ let html = fs
     '<title>CappyCad</title>',
     `<title>CappyCad</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="CappyCad ${version} — prosty modelarz 3D dla szkół">
+<meta name="description" content="CappyCad ${version} — prosty program do modelowania 3D dla szkół">
 <link rel="icon" href="${icon}">`,
   );
 
