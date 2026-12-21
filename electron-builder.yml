@@ -62,13 +62,13 @@ linux:
   icon: assets/icon.png
   category: Education;Graphics;3DGraphics
   executableName: cappycad
-  synopsis: Prosty modelarz 3D dla szkół (offline)
-  description: CappyCad — prosty modelarz 3D dla szkół, działający bez internetu. Eksport STL/OBJ do druku 3D.
+  synopsis: Prosty program do modelowania 3D dla szkół (offline)
+  description: CappyCad — prosty program do modelowania 3D dla szkół, działający bez internetu. Eksport STL/OBJ do druku 3D.
   maintainer: CappySoft.pl <thecappiestsoft@gmail.com>
   desktop:
     entry:
       Name: CappyCad
-      Comment: Modelarz 3D dla szkół
+      Comment: Program do modelowania 3D dla szkół
       Keywords: 3D;CAD;druk;STL;Tinkercad;
   target:
     - target: deb # Debian, Ubuntu, Mint
