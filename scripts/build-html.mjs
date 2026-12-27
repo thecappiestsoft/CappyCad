@@ -18,7 +18,8 @@ const result = await esbuild.build({ ...rendererBuild, target: 'es2020', write: 
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
 // 2. Style i obrazy osadzone bezpośrednio w pliku
-const css = fs.readFileSync('src/style.css', 'utf8');
+const css = fs.readFileSync('src/style.css', 'utf8') + '\n' + fs.readFileSync('src/cappy-a11y.css', 'utf8');
+const a11y = fs.readFileSync('src/cappy-a11y.js', 'utf8').replace(/<\/script/gi, '<\\/script'); // warstwa dostępności
 const dataUri = (file, mime) => `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`;
 const icon = dataUri('src/assets/icon.png', 'image/png');
 const capy = dataUri('src/assets/capy.png', 'image/png');
@@ -31,8 +32,8 @@ let html = fs
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}\n</style>`)
   .replace(/src="icon\.png"/g, () => `src="${icon}"`)
   .replace(
-    '<script src="app.js"></script>',
-    () => `<script>window.__CAPPY_ASSETS={capy:"${capy}"};</script>\n<script>${js}</script>`,
+    '<script src="app.js"></script>\n<!--a11y-->',
+    () => `<script>window.__CAPPY_ASSETS={capy:"${capy}"};</script>\n<script>${js}</script>\n<script>${a11y}</script>`,
   )
   .replace(
     '<title>CappyCad</title>',

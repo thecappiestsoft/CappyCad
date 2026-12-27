@@ -1,0 +1,11 @@
+/* cappy-a11y v1 – wspólna warstwa */
+.a11y-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+h1:focus, h2:focus { outline: none; }
+.a11y-skok { position: fixed; left: 8px; top: 8px; z-index: 99; padding: 10px 16px; border-radius: 8px; background: #fff; color: #111; font-weight: 700; } .a11y-skok:not(:focus) { transform: translateY(-300%); }
+#a11y-polite { position: fixed; left: 0; top: 0; }
+main:focus, [role=main]:focus { outline: none; }
+th { position: relative; }
+/* kontrast (1.4.3) */
+.badge.l1 { color: #1e6a2e; } .badge.l2 { color: #8a4300; } :root[data-theme=dark] .badge.l2 { color: #ffc078; } :root[data-theme=dark] .badge.l1 { color: #8fe0a0; } :root { --accent: #087789; --muted: #5b6b7a; } :root[data-theme=dark] { --accent: #22c3dd; --muted: #a3b1bf; }
+/* wskaźnik z klawiatury */
+.a11y-wsk { position: fixed; z-index: 2147483000; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #111; border-radius: 50%; box-shadow: 0 0 0 2px #fff, inset 0 0 0 2px #fff; pointer-events: none; } .a11y-wsk::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #111; box-shadow: 0 0 0 1px #fff; } .a11y-wsk.w { border-color: #c2185b; border-style: dashed; } .a11y-wsk[hidden] { display: none; }
