@@ -5,6 +5,7 @@ h1:focus, h2:focus { outline: none; }
 #a11y-polite { position: fixed; left: 0; top: 0; }
 main:focus, [role=main]:focus { outline: none; }
 th { position: relative; }
+svg[tabindex]:focus-visible, canvas[tabindex]:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
 /* kontrast (1.4.3) */
 .badge.l1 { color: #1e6a2e; } .badge.l2 { color: #8a4300; } :root[data-theme=dark] .badge.l2 { color: #ffc078; } :root[data-theme=dark] .badge.l1 { color: #8fe0a0; } :root { --accent: #087789; --muted: #5b6b7a; } :root[data-theme=dark] { --accent: #22c3dd; --muted: #a3b1bf; }
 /* wskaźnik z klawiatury */
