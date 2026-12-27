@@ -123,3 +123,7 @@ a tekst licencji programu trafia do każdej wersji (`app/LICENSE.txt`, strona li
 ## Kontakt
 
 [www.cappysoft.pl](https://www.cappysoft.pl) · thecappiestsoft@gmail.com
+
+## Dostępność
+
+Stan dostępności (WCAG 2.2 AA) opisuje [DOSTEPNOSC.md](DOSTEPNOSC.md).
