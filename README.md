@@ -35,6 +35,16 @@ Narzędzia deweloperskie przeglądarki w oknie programu: **Ctrl+Shift+I**.
 | `npm run dist:all`       | wszystko naraz z jednego Linuksa (wymaga wine — patrz `scripts/build-all.mjs`) |
 | `npm run format`         | formatowanie kodu (Prettier)                                               |
 
+## Budowanie automatyczne (GitHub Actions)
+
+Wersje na Windows, macOS i Linux buduje GitHub ([`.github/workflows/build.yml`](.github/workflows/build.yml)), nie trzeba robić tego ręcznie.
+
+1. Podnieś wersję w `package.json` i scal zmianę do `main`.
+2. Dodaj tag z tym samym numerem, np. `git tag vX.Y.Z` i `git push origin vX.Y.Z`.
+3. Gotowe paczki pojawią się w szkicu wydania w zakładce *Releases*. Sprawdź je i kliknij *Publish release*.
+
+Budowanie bez wydania: zakładka *Actions* → *Budowanie aplikacji* → *Run workflow*. Skrypty opisane poniżej nadal działają lokalnie.
+
 ## Gotowe skrypty budowania (dla osób, które nie programują)
 
 Skrypty same sprawdzają Node.js, instalują zależności, uruchamiają test i budują program.
