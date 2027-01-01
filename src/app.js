@@ -17,6 +17,7 @@
 //   operacje                 usuwanie, kopiowanie, grupowanie, odbicie, wyrównanie
 //   historia                 cofnij / ponów (migawki JSON)
 //   pliki                    projekt .cappycad, import STL/OBJ/SVG/obrazów, eksport STL/OBJ/PNG, autozapis
+//   model OpenSCAD           kod .scad + parametry -> bryła (scad*.js), okno z kodem, panel parametrów
 //   moje kształty            biblioteka użytkownika (localStorage + eksport .cappylib)
 //   widok kamery             widoki z góry/przodu/…, dopasowanie, zoom
 //   mysz / narzędzia         wybieranie promieniem, miarka, rysowanie własnego kształtu, przeciąganie
@@ -58,6 +59,9 @@ import { createCapy } from './capy.js';
 import { EXAMPLES, EXERCISES } from './examples.js';
 import { makeZip } from './zip.js';
 import { showHelp as showHelpDialog } from './help.js';
+import { buildScad } from './scad-model.js';
+import { scadParams, applyScadValues } from './scad.js';
+import { scadPanelHTML, bindScadPanel, scadMessagesHTML, scadDialog, cleanScadValues } from './scad-ui.js';
 
 const APP = 'CappyCad',
   EXT = 'cappycad';
@@ -77,6 +81,7 @@ const r1 = v => Math.round(v * 100) / 100;
 const fmt = v => (lang === 'en' ? String(r1(v)) : String(r1(v)).replace('.', ','));
 const parseNum = s => parseFloat(String(s).replace(',', '.'));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const L2 = (pl, en) => (lang === 'en' ? en : pl); // komunikat w bieżącym języku
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ================================================================ scena
@@ -258,6 +263,7 @@ function baseKey(d) {
   let k;
   if (d.type === 'group') k = 'g:' + hashStr(JSON.stringify([d.children, d.frame0]));
   else if (d.type === 'mesh' || d.type === 'svg') k = d.type + ':' + d.dataKey;
+  else if (d.type === 'scad') k = scadKey(d);
   else k = d.type + ':' + JSON.stringify(d.params || {});
   return k + '|' + (d.mirror || [1, 1, 1]).join(',');
 }
@@ -308,6 +314,7 @@ function geomFor(d) {
       raw = csgGroup(d);
       fix = false;
     } else if (d.type === 'mesh') raw = decodeMesh(d.dataKey);
+    else if (d.type === 'scad') raw = scadGeom(d);
     else if (d.type === 'svg') raw = svgGeometry(dataStore.get(d.dataKey) || '<svg/>');
     else raw = makeRaw(d.type, d.params);
     geom = normalizeGeometry(raw, d.mirror || [1, 1, 1], fix);
@@ -318,6 +325,32 @@ function geomFor(d) {
   c = { geom, baseSize };
   geomCache.set(key, c);
   return c;
+}
+
+// --- model OpenSCAD: kod w dataStore (dataKey), zmienione parametry w params.values
+const scadKey = d => 'scad:' + d.dataKey + JSON.stringify(d.params?.values || {});
+const scadBuilt = new Map(); // klucz -> { color, messages, ms } ostatnich udanych obliczeń
+// buduje model (raz dla danego kodu i wartości); rzuca ScadError, gdy się nie da
+function buildScadModel(d) {
+  const key = scadKey(d);
+  const known = scadBuilt.get(key);
+  if (known) return known;
+  const t = performance.now();
+  const r = buildScad(dataStore.get(d.dataKey) || '', d.params?.values || {}, L2);
+  r.ms = performance.now() - t;
+  scadBuilt.set(key, r);
+  if (scadBuilt.size > 30) scadBuilt.delete(scadBuilt.keys().next().value);
+  return r;
+}
+function scadGeom(d) {
+  try {
+    return buildScadModel(d).geom;
+  } catch (err) {
+    // np. uszkodzony plik projektu: reszta projektu ma się otworzyć, a model zastępuje mały sześcian
+    console.warn('OpenSCAD:', err);
+    toast(L2('Nie udało się zbudować modelu OpenSCAD: ', 'Could not build the OpenSCAD model: ') + err.message, true);
+    return new THREE.BoxGeometry(10, 10, 10);
+  }
 }
 
 function imageGeom(d) {
@@ -1816,6 +1849,138 @@ async function importModel() {
   }, 30);
 }
 
+// ================================================================ model OpenSCAD
+const scadSource = o => dataStore.get(o.dataKey) || '';
+function scadParamList(o) {
+  try {
+    return scadParams(scadSource(o), L2);
+  } catch {
+    return [];
+  }
+}
+const pickScad = () => pickFile([{ name: 'Model OpenSCAD', extensions: ['scad'] }], false, '.scad');
+const dialogCtx = () => ({ L: L2, $, openModal, closeModal, pickCode: pickScad });
+
+// zapisuje kod pod nowym kluczem — stary zostaje w historii (cofanie)
+function storeScad(source) {
+  const key = 'c' + uid();
+  dataStore.set(key, source);
+  return key;
+}
+// wstawia model z kodu; rzuca błąd, gdy kod jest niepoprawny
+function addScad(source, name) {
+  const d = { type: 'scad', dataKey: storeScad(source), params: { values: {} }, name, pos: placeAt() };
+  try {
+    d.color = buildScadModel(d).color || SHAPES.scad.color;
+  } catch (err) {
+    dataStore.delete(d.dataKey);
+    throw err;
+  }
+  const o = createObject(d);
+  setSelection([o]);
+  commit();
+  fitView();
+  return o;
+}
+function insertScadDialog() {
+  scadDialog({
+    ...dialogCtx(),
+    submit(code, name) {
+      const o = addScad(code, name);
+      closeModal();
+      if (inspCollapsed) setInspCollapsed(false);
+      const n = scadParamList(o).length;
+      toast(
+        n
+          ? L2(
+              `Wstawiono model — ustaw parametry w panelu obiektu (${n})`,
+              `Model inserted — set its parameters in the object panel (${n})`,
+            )
+          : L2('Wstawiono model OpenSCAD', 'OpenSCAD model inserted'),
+      );
+    },
+  });
+}
+// Zmienia kod i/lub parametry obiektu. Gdy nowego modelu nie da się zbudować, rzuca błąd i nic nie zmienia.
+function updateScad(o, dataKey, values) {
+  const d = { type: 'scad', dataKey, params: { values } };
+  const colorOf = c => c || SHAPES.scad.color;
+  const fromCode = colorOf(scadBuilt.get(scadKey(o))?.color) === o.color; // koloru nie zmienił użytkownik
+  const { color } = buildScadModel(d);
+  if (fromCode) setColor(o, colorOf(color));
+  const before = shapedObj(o) && geomFor({ ...d, dataKey: o.dataKey, params: o.params, mirror: o.mirror }).baseSize;
+  o.dataKey = dataKey;
+  o.params = d.params;
+  if (shapedObj(o)) {
+    // deformacja lub kości: wymiary spoczynkowe rosną razem z modelem
+    const { baseSize } = geomFor({ ...d, mirror: o.mirror });
+    o.dsize = o.dsize.map((v, i) => (v * baseSize.getComponent(i)) / before.getComponent(i));
+    rebuildGeometry(o, 'unit');
+  } else rebuildGeometry(o, 'scale');
+}
+function editScadDialog(o) {
+  scadDialog({
+    ...dialogCtx(),
+    code: scadSource(o),
+    name: o.name,
+    submit(code) {
+      const key = storeScad(code);
+      try {
+        updateScad(o, key, cleanScadValues(scadParams(code, L2), o.params.values));
+      } catch (err) {
+        dataStore.delete(key);
+        throw err;
+      }
+      closeModal();
+      setSelection([o]);
+      commit();
+      toast(L2('Zmieniono kod modelu', 'Model code updated'));
+    },
+  });
+}
+async function saveScad(o) {
+  const code = applyScadValues(scadSource(o), o.params.values || {}, L2);
+  const r = await saveFile(safeFileName(o.name) + '.scad', [{ name: 'Model OpenSCAD', extensions: ['scad'] }], code);
+  if (r) toast(L2('Zapisano plik .scad z ustawionymi parametrami', 'Saved the .scad file with the current parameters'));
+}
+function scadInspector(o) {
+  return scadPanelHTML(scadParamList(o), o.params.values, scadBuilt.get(scadKey(o))?.messages, L2);
+}
+function bindScadInspector(o) {
+  const panel = bindScadPanel($('#scadPanel'), scadParamList(o), () => o.params.values || {}, {
+    onEdit: () => editScadDialog(o),
+    onSave: () => saveScad(o),
+    onChange(values) {
+      const apply = () => {
+        if (!objects.includes(o)) return;
+        let messages;
+        try {
+          updateScad(o, o.dataKey, values);
+          attachGizmo();
+          commit();
+          messages = scadBuilt.get(scadKey(o))?.messages;
+        } catch (err) {
+          const line = err.line ? L2(' (wiersz ', ' (line ') + err.line + ')' : '';
+          toast(
+            L2('Nie udało się przeliczyć modelu: ', 'Could not recalculate the model: ') + err.message + line,
+            true,
+          );
+          messages = [...(err.messages || []), { level: 'warn', text: err.message, line: err.line }];
+        }
+        // panel nie jest rysowany od nowa, więc pole, w którym pracuje użytkownik, nie traci fokusu
+        if (selection.length === 1 && selection[0] === o && $('#spMsgs')) {
+          panel.showAll();
+          $('#spMsgs').innerHTML = scadMessagesHTML(messages, L2);
+          updateInspectorValues();
+        }
+      };
+      // wolne modele: pokaż „Przeliczanie…”, zanim obliczenia zajmą główny wątek
+      if ((scadBuilt.get(scadKey(o))?.ms ?? 0) < 250) return apply();
+      busyRun('Przeliczanie kształtu…', apply);
+    },
+  });
+}
+
 // --- SVG jako bryła 3D
 async function importSVG() {
   const f = await pickFile([{ name: 'Grafika SVG', extensions: ['svg'] }], false, '.svg');
@@ -3183,7 +3348,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if ($('#modal').classList.contains('open')) {
-    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Escape' && !$('#modal').classList.contains('sticky')) closeModal();
     return;
   }
   const ctrl = e.ctrlKey || e.metaKey;
@@ -3413,6 +3578,7 @@ function renderInspector() {
       <label class="sw custom" title="Własny kolor"><input type="color" id="colorPick" value="${o.color}"></label></div>`;
   }
   if (!multi) {
+    if (o.type === 'scad') h += scadInspector(o);
     h += `<h4>Położenie <small>(środek podstawy, mm)</small></h4><div class="row3">${numField('X', 'pos', 0)}${numField('Y', 'pos', 1)}${numField('Z', 'pos', 2)}</div>`;
     h += `<h4>Wymiary <small>(mm)</small>${img ? '' : '<label class="lock"><input type="checkbox" id="lockProp"> proporcje</label>'}</h4>
       <div class="${img ? 'row2 tight' : 'row3'}">${numField('Szer', 'size', 0)}${numField('Głęb', 'size', 1)}${img ? '' : numField('Wys', 'size', 2)}</div>`;
@@ -3644,6 +3810,7 @@ function renderInspector() {
     commit();
   });
   if (!multi && !img) bindBonesPanel(o);
+  if (!multi && o.type === 'scad') bindScadInspector(o);
   updateBoneOverlay();
   updateInspectorValues();
 }
@@ -4683,6 +4850,7 @@ function setupToolbar() {
   on('bSaveAs', () => saveProject(true));
   on('miModel', importModel);
   on('miSvg', importSVG);
+  on('miScad', insertScadDialog);
   on('miImage', importImage);
   on('meStl', () => exportModel('stl'));
   on('meObj', () => exportModel('obj'));
@@ -4745,11 +4913,12 @@ function openModal(html) {
   $('#modal').classList.add('open');
 }
 function closeModal() {
-  $('#modal').classList.remove('open', 'see-through');
+  $('#modal').classList.remove('open', 'see-through', 'sticky');
   clearCutPlanes();
 }
 $('#modal').addEventListener('mousedown', e => {
-  if (e.target.id === 'modal') closeModal();
+  // „sticky” = okno z wpisywanym kodem: zamyka je tylko przycisk
+  if (e.target.id === 'modal' && !e.target.classList.contains('sticky')) closeModal();
 });
 
 function ask(title, text, buttons) {
@@ -5030,6 +5199,11 @@ window.__cappycad = {
   },
   splitQRColors,
   qrModules,
+  addScad,
+  updateScad,
+  insertScadDialog,
+  scadParamList,
+  applyScadValues,
   setBones,
   bonesLib,
   restSize,

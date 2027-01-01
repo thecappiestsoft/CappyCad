@@ -256,6 +256,54 @@ window.__runSmokeTest = async function () {
       'porada Cappy',
     );
 
+    // Model OpenSCAD: wstawienie, panel parametrów, cofanie, zapis projektu i kodu
+    {
+      const code =
+        '/* [Wymiary] */\n// Szerokość\nwidth = 20; // [10:5:60]\nholes = true;\nshape = "a"; // [a:Pierwszy, b:Drugi]\n' +
+        'difference() { cube([width, 10, 5]); if (holes) translate([width / 2, 5, -1]) cylinder(d = 4, h = 9, $fn = 24); }';
+      const o = C.addScad(code, 'Test');
+      const w = () => Math.round(C.sizeOf(C.objects.find(x => x.type === 'scad')).x * 100) / 100;
+      check(w() === 20 && openEdges(o.mesh.geometry) === 0, 'OpenSCAD: bryła z kodu');
+      const slider = document.querySelector('#scadPanel input[data-sp="width"]');
+      check(
+        !!slider && slider.min === '10' && slider.max === '60' && slider.step === '5',
+        'OpenSCAD: suwak z zakresem',
+      );
+      check(
+        document.querySelectorAll('#scadPanel select[data-sp="shape"] option').length === 2,
+        'OpenSCAD: lista wyboru',
+      );
+      slider.value = '45';
+      slider.dispatchEvent(new Event('change'));
+      check(w() === 45, 'OpenSCAD: zmiana parametru');
+      C.undo();
+      check(w() === 20, 'OpenSCAD: cofnięcie zmiany parametru');
+      C.redo();
+      check(w() === 45, 'OpenSCAD: ponowienie zmiany parametru');
+      const obj = C.objects.find(x => x.type === 'scad');
+      let failed = false;
+      try {
+        C.updateScad(obj, obj.dataKey, { width: 30 });
+        C.dataStore.set('c-zly', 'cube(;');
+        C.updateScad(obj, 'c-zly', {});
+      } catch {
+        failed = true;
+      }
+      check(failed && w() === 30, 'OpenSCAD: błąd w kodzie nie psuje modelu');
+      C.commit();
+      const saved = C.projectJSON();
+      C.loadProject(saved, null, 'test');
+      check(w() === 30, 'OpenSCAD: zapis i odczyt projektu');
+      const back = C.objects.find(x => x.type === 'scad');
+      check(
+        C.applyScadValues(C.dataStore.get(back.dataKey), back.params.values).includes('width = 30; // [10:5:60]'),
+        'OpenSCAD: zapis parametrów w kodzie',
+      );
+      C.insertScadDialog();
+      check(/parametry: [1-9]/.test(document.querySelector('#scState').textContent), 'OpenSCAD: okno z kodem');
+      document.querySelector('#scCancel').click();
+    }
+
     // Zwijany panel obiektu
     C.setSelection([C.objects[0]]);
     C.setInspCollapsed(true);

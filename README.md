@@ -25,7 +25,8 @@ Narzędzia deweloperskie przeglądarki w oknie programu: **Ctrl+Shift+I**.
 | ------------------------ | -------------------------------------------------------------------------- |
 | `npm start`              | buduje interfejs (`app/`) i uruchamia program                              |
 | `npm run build`          | tylko buduje interfejs do `app/`                                           |
-| `npm test`               | test dymny: uruchamia program i sprawdza kluczowe funkcje (ok. 15 s)       |
+| `npm test`               | test interpretera OpenSCAD i test dymny całego programu (ok. 20 s)         |
+| `npm run test:scad`      | tylko test interpretera OpenSCAD (bez okna programu)                       |
 | `npm run check:mesh`     | sprawdza, czy wszystkie kształty dają szczelne siatki do druku 3D          |
 | `npm run build:html`     | składa cały program w jeden plik `dist/CappyCad.html` i `index.html`       |
 | `npm run dist:win`       | instalator i wersja przenośna Windows → `release/`                         |
@@ -78,6 +79,11 @@ src/                    kod interfejsu (przeglądarka / okno Electrona)
   csg.js                łączenie / wycinanie brył (Manifold, z zapasowym three-bvh-csg)
   solid.js              warstwa nad biblioteką Manifold (szczelne siatki do druku)
   geomutil.js           drobne narzędzia geometrii (orientacja trójkątów, czyszczenie atrybutów)
+  scad.js               interpreter języka OpenSCAD i odczyt parametrów (Customizer)
+  scad-geom.js          operacje OpenSCAD na bryłach (Manifold)
+  scad-model.js         kod + parametry -> geometria Three.js
+  scad-ui.js            panel parametrów i okno z kodem
+  scad-samples.js       przykładowe modele OpenSCAD (dwujęzyczne)
   examples.js           przykładowe projekty i ćwiczenia (dane dwujęzyczne)
   capy.js               pomocnik Cappy: porady i podpowiedzi sytuacyjne
   help.js               okno pomocy (PL / EN)
@@ -91,7 +97,7 @@ src/                    kod interfejsu (przeglądarka / okno Electrona)
   data/                 dane generowane: czcionka (font.json), obrys kapibary (capy-outline.json)
 electron/               proces główny Electrona (okno, systemowe okna plików) i preload
 scripts/                budowanie: interfejs, jeden plik HTML, wszystkie wersje, podpis macOS
-test/                   test dymny uruchamiany w oknie programu
+test/                   test dymny w oknie programu i test interpretera OpenSCAD
 tools/                  narzędzia: konwersja czcionki, obrys kapibary z logo, kontrola siatek
 assets/                 ikony aplikacji dla instalatorów (ico, icns, png) i ikona źródłowa
 docs/                   dokumentacja: architektura, licencje; docs/user/ — instrukcje dla użytkowników
@@ -115,6 +121,8 @@ Szczegóły: **[docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md)**.
 - **Dzielenie modelu** (menu *Podziel*): kształtem, płaszczyzną, na osobne bryły i **Auto-Split** dla modeli
   większych niż drukarka. Wyniki są grupami, więc można je rozgrupować. **Pędzel** koloruje obiekty lub zakreślone
   obszary, a **eksport 3MF** zachowuje kolory i części dla druku wielokolorowego.
+- **Modele OpenSCAD** (*Wstaw → Model OpenSCAD*): program sam wykonuje kod `.scad`, a zmienne z początku kodu pokazuje
+  w panelu obiektu jako suwaki, listy i pola, tak jak OpenSCAD Customizer. Model z ustawionymi parametrami można zapisać do `.scad`.
 - **Projekt** (`.cappycad`) to JSON: lista obiektów z parametrami i położeniem. Grupy przechowują swoje części,
   więc można je rozgrupować także po ponownym otwarciu.
 - **Offline i prywatność:** program nie wykonuje żadnych połączeń sieciowych; Electron blokuje nawigację i nowe okna.

@@ -18,6 +18,8 @@ export const ready = ManifoldModule({ wasmBinary, locateFile: () => 'manifold.wa
     return null;
   });
 export const isReady = () => !!M;
+// moduł Manifold dla interpretera OpenSCAD (scad-model.js); null przed załadowaniem
+export const kernel = () => M;
 
 // Pozycje (nieindeksowane trójkąty) -> wierzchołki scalone po położeniu, bez trójkątów zdegenerowanych
 function indexed(pos, tol = 1e-5) {

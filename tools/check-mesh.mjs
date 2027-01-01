@@ -35,7 +35,7 @@ await csg.ready;
 let failed = 0;
 console.log('kształt'.padEnd(14), 'surowa siatka'.padEnd(34), 'do STL (Manifold)');
 for (const type of Object.keys(SHAPES)) {
-  if (['mesh', 'svg', 'image', 'group'].includes(type)) continue;
+  if (['mesh', 'svg', 'scad', 'image', 'group'].includes(type)) continue;
   const params = defaultParams(type);
   if (type === 'sketch') params.pts = [[0, 0], [20, 0], [10, 15]];
   const raw = normalizeGeometry(makeRaw(type, params));

@@ -17,6 +17,7 @@ Dokument dla programistów: jak zbudowany jest program, gdzie szukać danej funk
 │     ├─ shapes.js ─ katalog kształtów + generatory  ─┬─ mech.js (gwinty, śruby)                  │
 │     │                                               ├─ csg.js → solid.js (Manifold)            │
 │     │                                               └─ data/font.json, data/capy-outline.json   │
+│     ├─ scad-ui.js, scad-model.js → scad.js (interpreter OpenSCAD) + scad-geom.js (Manifold)        │
 │     ├─ deform.js (wyginanie)   ├─ examples.js (lekcje)   ├─ capy.js (pomocnik)                  │
 │     └─ i18n.js + i18n-en.js (tłumaczenie)   ├─ help.js   ├─ icons.js   └─ zip.js                │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -96,6 +97,22 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
 - Kształt `qr` (`shapes.js`): parametry jak w `SHAPES.qr`; kod odczytany z obrazu jest w `params.grid`
   (wiersze „0/1” rozdzielone „/”). Moduły są łączone w poziome odcinki i sumowane silnikiem Manifold.
 
+### Modele OpenSCAD (`src/scad*.js`)
+
+Własny interpreter (nie ma w nim kodu OpenSCAD, który jest na licencji GPL), działający offline na silniku Manifold.
+
+- `scad.js` — lekser, parser i wykonanie programu. Zasady jak w OpenSCAD: ostatnie przypisanie w bloku wygrywa, zmienne `$…`
+  przechodzą przez wywołania, rekurencja ogonowa nie zajmuje stosu. Błędy to `ScadError` z numerem wiersza.
+- `scad-geom.js` — bryły i operacje. Liczby boków i położenie wierzchołków są takie jak w OpenSCAD.
+- `scadParams()` odczytuje parametry według zasad Customizera: zmienne o stałej wartości do pierwszego `{`, opis w komentarzu
+  nad zmienną, zakres w komentarzu za nią (`// [min:krok:max]`, `// [a:Opis, b:Opis]`, `// 0.5`), grupy `/* [Nazwa] */`,
+  a `/* [Hidden] */` ukrywa zmienne.
+- Obiekt `scad`: kod jest w `data` projektu (`dataKey`), a `params.values` zawiera tylko wartości różne od domyślnych.
+  Zmiana kodu tworzy nowy klucz, więc cofanie działa. Model, którego nie da się policzyć, nie zastępuje poprzedniego.
+- Ograniczenia: brak `use` / `include` z plików, `import()`, `surface()` i `roof()` (program pokazuje ostrzeżenie); `text()` używa czcionki
+  programu; cały model ma jeden kolor (pierwszy `color()` w kodzie). Obliczenia są przerywane po 20 s.
+- `test/scad.mjs` porównuje wyniki z `test/scad-cases.json` — objętościami i wymiarami policzonymi prawdziwym OpenSCAD.
+
 ## 5. Formaty danych
 
 ### Obiekt (rekord w `app.js`, zapis przez `serialize()`)
@@ -108,7 +125,7 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
 | `pos`, `quat`, `size` | środek podstawy (mm), obrót (kwaternion), wymiary (mm)                  |
 | `mirror`            | odbicie lustrzane `[±1, ±1, ±1]`                                          |
 | `children`, `frame0`| tylko grupa: części i macierz układu grupy                                |
-| `dataKey`           | modele STL/OBJ, SVG, obrazy: klucz do danych w `data` projektu            |
+| `dataKey`           | modele STL/OBJ, OpenSCAD, SVG, obrazy: klucz do danych w `data` projektu            |
 | `deform`, `dsize`   | deformacja `{ bend, axis, twist, taper }` i wymiary przed deformacją / pozą |
 | `bones`             | kości `[{ name, h, t, r, p, rot }]` (opis w sekcji „Kości”)                |
 | `locked`, `hidden`  | szablony: zablokowany / ukryty                                            |
@@ -117,7 +134,7 @@ THREE.Mesh: scale = size / baseSize      obiekt na scenie ma wymiary `size` (mm)
 
 ```json
 { "app": "CappyCad", "format": 2, "name": "Domek", "workplane": { "x": 200, "y": 200 },
-  "objects": [ /* obiekty */ ], "data": { "m…": "<base64 Float32 pozycji>", "s…": "<tekst SVG>", "i…": "data:image/…" } }
+  "objects": [ /* obiekty */ ], "data": { "m…": "<base64 Float32 pozycji>", "s…": "<tekst SVG>", "c…": "<kod OpenSCAD>", "i…": "data:image/…" } }
 ```
 
 Otwierane są też projekty starszych nazw programu (`"app": "CapyCad"` / `"BlokCAD"`).
@@ -153,6 +170,7 @@ Biblioteka „Moje kształty” (`.cappylib`): `{ app, library: [{ id, name, obj
 - `scripts/esbuild-options.mjs` — wspólne ustawienia pakowania (JSON i WASM wbudowane w kod).
 - `scripts/build.mjs` → `app/` (Electron); `scripts/build-html.mjs` → `dist/CappyCad.html` i `index.html` (katalog główny, wersja do publikacji jako strona WWW).
 - `electron-builder.yml` — instalatory; `scripts/after-pack.cjs` — podpis ad-hoc aplikacji macOS.
+- `test/scad.mjs` sprawdza interpreter OpenSCAD w Node.js, bez okna programu (`npm run test:scad`).
 - `test/run.mjs` uruchamia `test/electron-runner.cjs`, który otwiera program i wykonuje
   `test/smoke.in-page.js` przez mostek `window.__cappycad` (koniec `app.js`). Na serwerze bez ekranu używa `xvfb-run`.
 

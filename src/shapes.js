@@ -265,6 +265,7 @@ export const SHAPES = {
   // typy specjalne (nie w palecie)
   mesh: { label: 'Model 3D', color: '#868e96', params: {} },
   svg: { label: 'Grafika SVG', color: '#1098ad', params: {} },
+  scad: { label: 'OpenSCAD', color: '#fab005', params: {} },
   sketch: {
     label: 'Mój rysunek',
     color: '#37b24d',
@@ -318,6 +319,18 @@ function faceDown(g) {
   if (n.dot(a.clone().add(b).add(c)) < 0) n.negate();
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(n, new THREE.Vector3(0, 0, -1)));
   return g;
+}
+
+// Obrys znaku czcionki programu: { polys: [[x, y], …][], advance }; null, gdy czcionka nie ma znaku (OpenSCAD: text())
+export function glyphOutline(ch, size, segments) {
+  const g = fontData.glyphs[ch];
+  if (!g) return null;
+  const polys = [];
+  for (const s of ch.trim() ? font.generateShapes(ch, size) : []) {
+    const { shape, holes } = s.extractPoints(segments);
+    for (const c of [shape, ...holes]) if (c.length > 2) polys.push(c.map(p => [p.x, p.y]));
+  }
+  return { polys, advance: (g.ha * size) / fontData.resolution };
 }
 
 export function makeRaw(type, params = {}) {
