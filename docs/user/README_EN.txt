@@ -23,7 +23,7 @@ New in 2.7: export to 3MF (colors and separate parts for multi-color printing), 
 (split or cut with a shape, split with a plane, Auto-Split for models larger than the printer),
 the Brush tool (B) for coloring objects or outlined areas, and QR codes (from text or from an image).
 New in 2.8: bones — add a bone in the object panel and rotate it; the part of the solid within its range turns with it.
-OpenSCAD models: Insert -> OpenSCAD model opens a .scad file or pasted code and shows its parameters as sliders, lists and fields.
+New in 2.9: OpenSCAD models — Insert -> OpenSCAD model opens a .scad file or pasted code and shows its parameters as sliders, lists and fields.
 Cappy, the capybara in the bottom-left corner, gives hints while you work and tips when clicked
 (hints can be muted in the speech bubble).
 The interface language (Polish / English) is switched with the PL | EN toggle in the top-right corner,

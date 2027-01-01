@@ -427,8 +427,8 @@ main {
   cursor: pointer;
   color: var(--ink2);
 }
-#viewBtns button.txt {
-  font-size: 11.5px;
+#viewBtns [data-icon^='v'] svg {
+  width: 24px;
   height: 24px;
 }
 #viewBtns button:hover {
@@ -1567,7 +1567,11 @@ kbd {
   #saveState,
   .brand span,
   #mouseHint,
-  #viewBtns .txt,
+  #viewBtns [data-icon='vtop'],
+  #viewBtns [data-icon='vfront'],
+  #viewBtns [data-icon='vright'],
+  #viewBtns [data-icon='vleft'],
+  #viewBtns [data-icon='vback'],
   #viewBtns .vsep {
     display: none;
   }
@@ -2102,4 +2106,10 @@ textarea.code:focus {
 }
 .sc-state .err {
   color: var(--danger);
+}
+
+/* widoki: wypełniona ściana sześcianu na ikonie */
+#viewBtns .face {
+  fill: var(--accent);
+  opacity: 0.85;
 }
