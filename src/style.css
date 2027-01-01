@@ -1567,11 +1567,6 @@ kbd {
   #saveState,
   .brand span,
   #mouseHint,
-  #viewBtns [data-icon='vtop'],
-  #viewBtns [data-icon='vfront'],
-  #viewBtns [data-icon='vright'],
-  #viewBtns [data-icon='vleft'],
-  #viewBtns [data-icon='vback'],
   #viewBtns .vsep {
     display: none;
   }
@@ -2112,4 +2107,29 @@ textarea.code:focus {
 #viewBtns .face {
   fill: var(--accent);
   opacity: 0.85;
+}
+
+/* wąskie okno: widok po lewej, ściany po prawej — żeby panel obiektu nie zasłaniał przycisków */
+@media (max-width: 760px) {
+  #viewBtns {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, 27px);
+    gap: 2px;
+  }
+  #viewBtns button {
+    height: 27px;
+  }
+  #viewBtns [data-icon^='v'] {
+    grid-column: 2;
+  }
+}
+/* telefon poziomo: niska scena */
+@media (max-width: 760px) and (max-height: 520px) {
+  #viewBtns {
+    grid-template-rows: repeat(2, 27px);
+  }
+  #viewBtns [data-icon^='v'] {
+    grid-column: auto;
+  }
 }
