@@ -32,6 +32,8 @@ PODSTAWY
   odbicie lustrzane, „Zapisz jako mój kształt”.
 - Dziury: ustaw obiekt jako „Otwór”, zaznacz go z bryłą i kliknij „Grupuj”.
 - Miarka (L), Rysuj własny kształt (P), Wstaw: model STL/OBJ, SVG jako bryła, obraz jako szablon.
+- Model OpenSCAD: „Wstaw → Model OpenSCAD” otwiera plik .scad lub wklejony kod (są też przykłady),
+  a jego parametry ustawiasz w panelu obiektu suwakami, listami i polami.
 - Eksport: STL (druk 3D), 3MF (kolory i osobne części — druk wielokolorowy), STL każdej bryły
   osobno (ZIP), OBJ (z kolorami), PNG.
 - Podziel: podział bryły kształtem (część poza i część w kształcie), wycięcie kształtem,

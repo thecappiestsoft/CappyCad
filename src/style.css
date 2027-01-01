@@ -427,8 +427,8 @@ main {
   cursor: pointer;
   color: var(--ink2);
 }
-#viewBtns button.txt {
-  font-size: 11.5px;
+#viewBtns [data-icon^='v'] svg {
+  width: 24px;
   height: 24px;
 }
 #viewBtns button:hover {
@@ -1567,7 +1567,11 @@ kbd {
   #saveState,
   .brand span,
   #mouseHint,
-  #viewBtns .txt,
+  #viewBtns [data-icon='vtop'],
+  #viewBtns [data-icon='vfront'],
+  #viewBtns [data-icon='vright'],
+  #viewBtns [data-icon='vleft'],
+  #viewBtns [data-icon='vback'],
   #viewBtns .vsep {
     display: none;
   }
@@ -2001,4 +2005,111 @@ label.check {
 }
 #bonesBox input[type='range'] {
   accent-color: #e8590c;
+}
+
+/* model OpenSCAD: panel parametrów i okno z kodem */
+#scadPanel .row2 {
+  margin-top: 10px;
+}
+#scadPanel .link {
+  margin-top: 6px;
+}
+.sp-group {
+  border-top: 1px solid var(--line2);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.sp-group summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 2px 0;
+}
+.sp-group .params {
+  margin-top: 6px;
+}
+.pf.sp-range {
+  grid-template-columns: 1fr 72px;
+}
+.pf.sp-range input[type='number'] {
+  grid-column: auto;
+  min-width: 0;
+  padding: 4px 6px;
+}
+.sp-vec {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+}
+.sp-vec input[type='number'] {
+  flex: 1;
+  min-width: 0;
+}
+label.check.sp-check {
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.sp-msgs ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 12px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.sp-msgs .warn b {
+  color: var(--warn);
+}
+.scad-dlg select {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 6px;
+  font: 13px var(--font);
+  min-width: 0;
+}
+textarea.code {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font:
+    13px/1.45 ui-monospace,
+    Consolas,
+    'DejaVu Sans Mono',
+    monospace;
+  tab-size: 2;
+  resize: vertical;
+  background: var(--field);
+  color: var(--ink);
+  max-height: 52vh;
+}
+textarea.code:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.sc-state {
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.sc-state .link[hidden] {
+  display: none;
+}
+.sc-state .err {
+  color: var(--danger);
+}
+
+/* widoki: wypełniona ściana sześcianu na ikonie */
+#viewBtns .face {
+  fill: var(--accent);
+  opacity: 0.85;
 }

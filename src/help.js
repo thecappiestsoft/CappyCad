@@ -14,6 +14,7 @@ function showHelpEN({ openModal, closeModal, $ }) {
       <li>Internal thread: insert a <b>Threaded hole</b> (Bolts &amp; nuts section) and group it with a solid.</li>
       <li>The <b>Ruler</b> measures the distance between two points, <b>Draw</b> turns a drawn outline into a solid.</li>
       <li>Insert a drawing to trace as a template: <b>Insert → Image as a template</b>. An SVG file can also become a 3D solid.</li>
+      <li><b>Insert → OpenSCAD model</b>: open a .scad file or paste code, then set its parameters (sliders, lists, fields) in the object panel.</li>
       <li><b>Split</b>: select a solid and a cutting shape to split or cut it with that shape, cut it with a plane, or let <b>Auto-Split</b> divide a model that is too big for your printer.</li>
       <li><b>Bones</b> (object panel): add a bone and rotate it with the sliders — the part of the solid within the bone’s range turns with it, like an arm in a joint.</li>
       <li>The <b>Brush</b> colors whole objects or an outlined area (which becomes a separate part). <b>Insert → QR code</b> creates a printable QR code.</li>
@@ -65,6 +66,7 @@ export function showHelp(ctx) {
       <li>Gwint wewnętrzny: wstaw <b>Otwór gwintowany</b> (sekcja Śruby i nakrętki) i zgrupuj z bryłą.</li>
       <li><b>Miarka</b> mierzy odległość między dwoma punktami, a <b>Rysuj</b> zamienia narysowany kontur w bryłę.</li>
       <li>Rysunek do odrysowania wstawisz jako szablon: <b>Wstaw → Obraz jako szablon</b>. Plik SVG może też stać się bryłą 3D.</li>
+      <li><b>Wstaw → Model OpenSCAD</b>: otwórz plik .scad lub wklej kod, a potem ustaw jego parametry (suwaki, listy, pola) w panelu obiektu.</li>
       <li><b>Podziel</b>: zaznacz bryłę i kształt tnący, aby podzielić ją lub wyciąć z niej ten kształt, przetnij ją płaszczyzną albo pozwól, by <b>Auto-Split</b> podzielił model za duży na drukarkę.</li>
       <li><b>Kości</b> (panel obiektu): dodaj kość i obracaj ją suwakami — bryła w zasięgu kości obraca się razem z nią, jak ramię w stawie.</li>
       <li><b>Pędzel</b> koloruje całe obiekty albo zakreślony obszar (staje się osobną częścią). <b>Wstaw → Kod QR</b> tworzy kod QR do wydruku.</li>

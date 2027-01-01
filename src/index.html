@@ -23,9 +23,10 @@
     <div class="tb-group">
       <button class="tb" id="bLessons" data-icon="book" data-notr title="Przykładowe projekty i ćwiczenia"><span>Lekcje</span></button>
       <div class="menu-wrap">
-        <button class="tb" data-icon="insert" title="Wstaw model, grafikę SVG lub obraz"><span>Wstaw</span></button>
+        <button class="tb" data-icon="insert" title="Wstaw model, kod OpenSCAD, grafikę SVG lub obraz"><span>Wstaw</span></button>
         <div class="menu">
           <button id="miModel" data-icon="import"><div><b>Model 3D (STL, OBJ)…</b><small>Gotowy model z innego programu</small></div></button>
+          <button id="miScad" data-icon="code"><div><b>Model OpenSCAD (.scad)…</b><small>Kod z parametrami, które ustawisz suwakami</small></div></button>
           <button id="miSvg" data-icon="star"><div><b>Grafika SVG jako bryła 3D…</b><small>Logo, ikona, rysunek wektorowy</small></div></button>
           <button id="miImage" data-icon="image"><div><b>Obraz jako szablon…</b><small>Rysunek lub zdjęcie do odrysowania</small></div></button>
           <button id="miQr" data-icon="qr"><div><b>Kod QR…</b><small>Bryła z kodem QR z wpisanego tekstu lub adresu</small></div></button>
@@ -110,11 +111,11 @@
         <button id="vIn" data-icon="zin" title="Przybliż"></button>
         <button id="vOut" data-icon="zout" title="Oddal"></button>
         <div class="vsep"></div>
-        <button data-view="top" class="txt" title="Widok z góry">Góra</button>
-        <button data-view="front" class="txt" title="Widok z przodu">Przód</button>
-        <button data-view="right" class="txt" title="Widok z prawej">Prawo</button>
-        <button data-view="left" class="txt" title="Widok z lewej">Lewo</button>
-        <button data-view="back" class="txt" title="Widok z tyłu">Tył</button>
+        <button data-view="top" data-icon="vtop" title="Widok z góry"></button>
+        <button data-view="front" data-icon="vfront" title="Widok z przodu"></button>
+        <button data-view="right" data-icon="vright" title="Widok z prawej"></button>
+        <button data-view="left" data-icon="vleft" title="Widok z lewej"></button>
+        <button data-view="back" data-icon="vback" title="Widok z tyłu"></button>
       </div>
       <aside id="inspector"></aside>
       <button id="inspTab" type="button" title="Rozwiń panel obiektu (I) — kliknij lub przeciągnij w lewo"><span class="tab-chev">‹</span><span class="tab-name" data-notr></span><span class="tab-grip"></span></button>

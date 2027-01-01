@@ -1,6 +1,16 @@
 const s = p =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+// sześcian z wypełnioną ścianą — przyciski widoków (niewidoczne krawędzie są cieńsze)
+const cubeFace = face =>
+  s(
+    `<path class="face" d="${face}" fill="currentColor" stroke="none"/><path d="M9 3v12M9 15h12M9 15l-6 6" stroke-width="1" opacity=".55"/><path d="M3 9h12v12H3zM3 9l6-6h12v12l-6 6M15 9l6-6"/>`,
+  );
 export const ICONS = {
+  vtop: cubeFace('M3 9l6-6h12l-6 6z'),
+  vfront: cubeFace('M3 9h12v12H3z'),
+  vright: cubeFace('M15 9l6-6v12l-6 6z'),
+  vleft: cubeFace('M3 9l6-6v12l-6 6z'),
+  vback: cubeFace('M9 3h12v12H9z'),
   split: s('<path d="M4 7h7v10H4z"/><path d="M14 7h6v10h-6z"/><path d="M12.5 3v18" stroke-dasharray="2 2"/>'),
   cut: s('<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.2 8.4 20 17M8.2 15.6 20 7"/>'),
   grid: s('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/>'),
@@ -37,6 +47,7 @@ export const ICONS = {
   saveas: s(
     '<path d="M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v4"/><path d="M7 3v5h8V3"/><path d="m15 19 2 2 4-4"/>',
   ),
+  code: s('<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>'),
   import: s('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
   export: s('<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>'),
   image: s('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>'),
